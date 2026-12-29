@@ -49,7 +49,8 @@ window.PasaTrust = (function () {
       try {
         const data=await ok(db.rpc('seller_record',{p_user:id}));
         intro.textContent=data?.badge==='school_email'?'This student confirmed a school email that matches their profile campus.':
-          data?.badge==='team'?'The PasaU team reviewed this student’s campus affiliation.':'Verification details are currently unavailable.';
+          data?.badge==='team'?'The PasaU team reviewed this student’s campus affiliation.':
+          data?.badge==='legacy'?'This badge was verified before the current campus checks.':'Verification details are currently unavailable.';
       } catch { intro.textContent='Verification details are currently unavailable.'; }
     },'verified trust-badge');
   }

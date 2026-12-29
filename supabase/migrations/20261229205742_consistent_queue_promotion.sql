@@ -108,6 +108,7 @@ grant execute on function pasau_private.release_reservation(bigint,uuid),
 create or replace function pasau_private.deal_maintenance() returns void language plpgsql security definer set search_path='' as $$
 declare r pasau_private.deal_rules; t public.transactions; l public.listings;
 begin
+  if public.pasau_locked() then return; end if;
   select * into strict r from pasau_private.deal_rules;
   for l in select a.* from public.listings a join public.transactions b on b.listing_id=a.id
     where a.status='reserved' and b.status='reserved' and a.reserved_by=b.buyer_id and b.hold_until<=now()+r.warn_before

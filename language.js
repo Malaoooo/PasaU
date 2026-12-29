@@ -416,6 +416,7 @@ Enter a name and whole peso price for at least two items.|Ilagay ang pangalan at
 Bundle price exceeds the individual prices.|Mas mataas ang presyo ng pakete kaysa sa kabuuan ng mga indibidwal na presyo.
 No activity yet.|Wala pang aktibidad.
 Checking verification…|Sinusuri ang beripikasyon…
+This badge was verified before the current campus checks.|Naberipika ang badge na ito bago ipinatupad ang kasalukuyang pagsusuri ng campus.
 Seller activity is temporarily unavailable.|Pansamantalang hindi makita ang aktibidad ng nagbebenta.
 Choose a PNG, JPEG or WebP up to 1.5 MB.|Pumili ng PNG, JPEG o WebP na hanggang 1.5 MB.
 This image could not be opened. Choose another file.|Hindi mabuksan ang larawan. Pumili ng ibang file.

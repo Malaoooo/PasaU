@@ -643,7 +643,8 @@
     var box = h('div', { class: 'p-form' }, [h('p', { class: 'muted', text: 'Loading…' })]);
     if (mine.verified) {
       box.replaceChildren(h('p', {}, [PasaTrust.badge(db, me.id), mine.badge_method === 'school_email'
-        ? ' Your confirmed school email matches your campus.' : 'The PasaU team reviewed your campus affiliation.']),
+        ? ' Your confirmed school email matches your campus.' : mine.badge_method === 'legacy'
+        ? ' This badge was verified before the current campus checks.' : ' The PasaU team reviewed your campus affiliation.']),
         h('p', { class: 'p-hint', text: 'Changing your school resets verification. Select the badge to learn more.' }));
       return box;
     }

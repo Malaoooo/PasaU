@@ -27,9 +27,8 @@ create index pending_deal_offers on public.offers(listing_id, buyer_id) where st
 create index accepted_meetups on public.meetups(listing_id, buyer_id) where status = 'accepted';
 create index availability_due on public.listings((coalesce(availability_checked_at, bumped_at, created_at))) where status = 'active';
 
--- Give existing reservations a fresh grace period on rollout.
-update public.transactions t set item_title=l.title,
-  hold_until=case when t.status='reserved' then now() + (select hold_time from pasau_private.deal_rules) end
+-- Existing holds never acquire a timer merely because the site was upgraded.
+update public.transactions t set item_title=l.title
 from public.listings l where l.id=t.listing_id;
 update public.transactions t set handed_over_at=t.updated_at where status='completed'
   and exists(select from public.meetups m where m.listing_id=t.listing_id and m.buyer_id=t.buyer_id
@@ -40,7 +39,7 @@ begin
   if tg_op='INSERT' then
     select title into new.item_title from public.listings where id=new.listing_id;
   end if;
-  if new.status<>'reserved' then new.hold_until:=null;
+  if new.status<>'reserved' or public.pasau_locked() then new.hold_until:=null;
   elsif tg_op='INSERT' or old.status<>'reserved' then
     new.hold_until:=now()+(select hold_time from pasau_private.deal_rules);
     new.warned_at:=null;
@@ -158,7 +157,7 @@ create function pasau_private.seller_stats() returns jsonb language sql stable s
     'items', coalesce((select jsonb_agg(jsonb_build_object(
       'id',l.id,'saves',(select count(*) from public.saves where listing_id=l.id and user_id<>l.seller_id),
       'offers',(select count(*) from public.offers where listing_id=l.id and status='pending'),
-      'due',l.status='active' and coalesce(l.availability_checked_at,l.bumped_at,l.created_at)<=now()-r.check_after
+      'due',not public.pasau_locked() and l.status='active' and coalesce(l.availability_checked_at,l.bumped_at,l.created_at)<=now()-r.check_after
     )) from public.listings l cross join pasau_private.deal_rules r where l.seller_id=(select id from mine)), '[]'::jsonb)
   );
 $$;
@@ -193,6 +192,7 @@ $$;
 create function pasau_private.deal_maintenance() returns void language plpgsql security definer set search_path='' as $$
 declare r pasau_private.deal_rules; t public.transactions; l public.listings; nxt uuid;
 begin
+  if public.pasau_locked() then return; end if;
   select * into strict r from pasau_private.deal_rules;
   for l in select a.* from public.listings a join public.transactions b on b.listing_id=a.id
     where a.status='reserved' and b.status='reserved' and a.reserved_by=b.buyer_id and b.hold_until<=now()+r.warn_before

@@ -17,13 +17,15 @@ create or replace function public.is_admin() returns boolean language sql stable
 $$;
 
 -- An email badge belongs to one school. Changes revoke it until another successful check.
-alter table public.profiles add column badge_method text check(badge_method in ('school_email','team'));
+alter table public.profiles add column badge_method text check(badge_method in ('school_email','team','legacy'));
 -- Older automatic badges could survive a campus change. Only backfill documented checks.
 update public.profiles p set badge_method='school_email' from auth.users u
   where u.id=p.id and p.verified and u.email_confirmed_at is not null and public.school_of_email(u.email)=p.school;
 update public.profiles p set badge_method='team'
   where p.verified and p.badge_method is null and exists(select from public.verification_requests r
     where r.user_id=p.id and r.status='approved' and public.school_of_email(r.school_email)=p.school);
+-- Preserve previously verified administrators without claiming a new school or team check.
+update public.profiles set badge_method='legacy' where verified and is_admin and badge_method is null;
 update public.profiles set verified=false where verified and badge_method is null;
 create function pasau_private.badge_change() returns trigger
 language plpgsql security definer set search_path='' as $$

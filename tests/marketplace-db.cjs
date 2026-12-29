@@ -53,6 +53,7 @@ before(async () => {
     subset('phases2-4','create or replace function public.is_admin()', 'grant execute on function public.is_admin, public.is_suspended to authenticated;'),
     subset('phases2-4','alter table listings\n  add column views','create index on listings (bumped_at desc);'),
     subset('phases2-4','create policy "participants see transactions"','grant execute on function public.set_listing_status to authenticated;'),
+    "create function public.pasau_locked() returns boolean language sql stable as $$ select coalesce(current_setting('test.paused',true),'false')='true' $$;",
     read('supabase/migrations/20261229121327_deals_and_selling.sql'),
     subset('phase1','create table reports','grant select, insert on reports to authenticated;'),
     'create policy "admins see reports" on reports for select to authenticated using (public.is_admin());',
@@ -664,4 +665,26 @@ test('Seller releases an unnamed hold and skipped students keep their place if e
   await as(next);await query('select release_reservation($1)',[id]);
   await db.exec('reset role');
   assert.deepEqual(await one('select status,reserved_by from listings where id=$1',[id]),{status:'reserved',reserved_by:early});
+});
+
+test('Pilot pause keeps holds untimed and suppresses scheduled reminders',async()=>{
+  const owner=await student(380),holder=await student(381),next=await student(382);
+  await db.exec("reset role; set test.paused='true'");
+  try {
+    await as(owner); const id=await list(), stale=await list();
+    await as(holder);await query('select claim_listing($1)',[id]);
+    await as(next);await query('select claim_listing($1)',[id]);
+    await db.exec('reset role');
+    await query("update listings set bumped_at=now()-interval '50 days' where id=$1",[stale]);
+    const holds=()=>query("select buyer_id,hold_until from transactions where listing_id=$1 and status='reserved'",[id]);
+    assert.deepEqual(await holds(),[{buyer_id:holder,hold_until:null}]);
+    const notices=()=>query('select id from notifications where listing_id in ($1,$2) order by id',[id,stale]);
+    const before=await notices();
+    await runJobs();
+    assert.deepEqual(await notices(),before);
+    assert.deepEqual(await holds(),[{buyer_id:holder,hold_until:null}]);
+    await as(owner);await query('select release_reservation($1,$2)',[id,holder]);
+    await db.exec('reset role');
+    assert.deepEqual(await holds(),[{buyer_id:next,hold_until:null}]);
+  } finally { await db.exec("reset role; set test.paused='false'"); }
 });

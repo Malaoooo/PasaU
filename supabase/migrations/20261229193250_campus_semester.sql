@@ -2,6 +2,7 @@
 -- Components are only sold as a single listing. Its existing row lock and one-open-tx
 -- index govern all components together. There is no independently reservable child.
 alter table public.listings add column bundle jsonb;
+grant insert(bundle),update(bundle) on public.listings to authenticated;
 create function pasau_private.check_bundle() returns trigger language plpgsql set search_path='' as $$
 declare part jsonb; total bigint:=0;
 begin
@@ -26,7 +27,7 @@ revoke execute on function pasau_private.check_bundle from public,anon,authentic
 
 alter table public.wanted_posts add column course_code text check(length(course_code)<=20),
   add column fulfilled boolean not null default false;
-grant update(fulfilled) on public.wanted_posts to authenticated;
+grant insert(course_code),update(fulfilled) on public.wanted_posts to authenticated;
 create policy finish_own_request on public.wanted_posts for update to authenticated
   using (user_id=(select auth.uid()) and (select public.mfa_ok()))
   with check (user_id=(select auth.uid()) and (select public.mfa_ok()));
@@ -271,7 +272,7 @@ create index due_meetup_reminder on public.meetups(meet_at) where status='accept
 create function pasau_private.remind_due() returns void language sql security invoker set search_path='' as $$
  with due as (
    update public.meetups set reminded_at=now()
-   where status='accepted' and reminded_at is null and meet_at between now() and now()+interval '1 hour'
+   where not public.pasau_locked() and status='accepted' and reminded_at is null and meet_at between now() and now()+interval '1 hour'
    returning *
  )
  insert into public.notifications(user_id,listing_id,body)
