@@ -201,10 +201,12 @@
           ? UI.empty('You haven’t listed anything yet.', window.PASAU_LOCKED ? 'New listings are paused now that the pre-pilot test is over.' : 'Sell, swap or give away something you’ve outgrown.', window.PASAU_LOCKED ? [] : [h('a', { class: 'pill', href: 'index.html?sell=1', text: 'List an item' })])
           : UI.empty('No listings right now.', 'Check back later.'));
         if (self) panel.prepend(deals.sellerPanel(rows, refresh), Lifecycle.storefront(db,uid,rows,true), Lifecycle.pulse(db,mine));
+        if (self) window.PasaUDemo?.boosts?.history(panel);
         return;
       }
       panel.replaceChildren(h('ul', { class: 'p-list' }, rows.map(function (l) { return self ? manageRow(l) : browseRow(l); })));
       if (self) panel.prepend(deals.sellerPanel(rows, refresh), Lifecycle.storefront(db,uid,rows,true), Lifecycle.pulse(db,mine));
+      if (self) window.PasaUDemo?.boosts?.history(panel);
     });
   }
   function browseRow(l) {
@@ -249,7 +251,7 @@
       h('div', { class: 'p-main' }, [
         h('a', { class: 'p-title', href: 'index.html?open=' + l.id, text: l.title }), stats,
         h('div', { class:'performance', 'data-performance':l.id }),
-        h('div', { class: 'p-row' }, acts), interestBtn, interest, n
+        h('div', { class: 'p-row' }, acts), window.PasaUDemo?.boosts?.action(l, db), interestBtn, interest, n
       ]),
       chip(STATUS[l.status] || l.status, l.status)
     ]);

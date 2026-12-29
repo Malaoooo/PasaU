@@ -362,7 +362,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script>try{if(sessionStorage.getItem("pasau-demo"))document.write('<link rel="stylesheet" href="demo/tour.css"><script src="demo/data.js"><\/script><script src="demo/demo.js"><\/script><script src="demo/tour.js"><\/script>')}catch(e){}</script>
+<script>try{if(sessionStorage.getItem("pasau-demo"))document.write('<link rel="stylesheet" href="demo/tour.css"><link rel="stylesheet" href="demo/boosts.css"><script src="demo/boosts.js"><\/script><script src="demo/data.js"><\/script><script src="demo/demo.js"><\/script><script src="demo/tour.js"><\/script>')}catch(e){}</script>
 <script src="lockdown.js"></script>
 <script src="campus.js"></script>
 <script src="semester.js"></script>
@@ -880,6 +880,7 @@
     if (!listingsLoaded) return;
     sortCards();
     cards.forEach(function (card) { var show = matches(card); card.hidden = !show; if (show) { n++; shown.push(card); } });
+    window.PasaUDemo?.boosts?.place(grid, shown, UC, cat);
     groupByCampus(shown);
     renderEmpty(n);
     renderActive();
@@ -1285,6 +1286,7 @@
   UC.reload = loadListings;
   UC.cardFor = cardFor;
   UC.refilter = filter;
+  if (window.PasaUDemo?.boosts) document.addEventListener('pasau:boost', applyFilter);
 
   // ---------- Featured listings beside the pickup guide ----------
   var stage = document.getElementById('stage'), hwrap = document.getElementById('hcards');

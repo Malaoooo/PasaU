@@ -55,7 +55,7 @@ Campus-bound, course-aware and handover-verified, unlike a general classifieds s
   - account data export and deletion for students and guardians
   - accessibility settings panel.
 - Prices are in Philippine pesos (₱). English is the default. Students can select Filipino for the main screens and controls.
-- Payments are out of scope by design.
+- Item purchases happen in person. In the judges’ demo, sellers can simulate buying a listing boost for ₱20 per 24 hours or ₱49 for 3 days. The placement is labeled Sponsored. Queue order is unchanged.
 
 ## Brand Commitments
 

@@ -7,7 +7,7 @@
   window.UC_CONFIG = { url: BASE, key: 'demo-key' };
   var KEY = 'sb-' + new URL(BASE).hostname.split('.')[0] + '-auth-token';
   var ME = D.ids.ME, MARIA = D.ids.MARIA;
-  var ss = { get: function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} } };
+  var ss = { get: function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { sessionStorage.setItem(k, v); return true; } catch (e) { return false; } } };
   var page = (location.pathname.split('/').pop() || 'index.html');
 
   // ---------- state that survives page changes in this tab ----------
@@ -28,7 +28,7 @@
     });
   });
   tables.conversations.forEach(function (c) { c.listings = listing(c.listing_id) || c.listings; });
-  function persist() { var copy = {}; for (var k in tables) if (k !== 'public_profiles') copy[k] = tables[k]; ss.set('pasau-demo-db', JSON.stringify(copy)); }
+  function persist() { var copy = {}; for (var k in tables) if (k !== 'public_profiles') copy[k] = tables[k]; return ss.set('pasau-demo-db', JSON.stringify(copy)); }
   var me0 = tables.profiles.filter(function (p) { return p.id === ME; })[0];
   if (me0) me0.is_admin = page === 'admin.html';
 
@@ -580,7 +580,7 @@
       const clean=({listing,listings,offered,passcode,code,...rest})=>rest;
       const data={exported_at:iso(),email:profile.email,profile:{...profile},meetups:tables.meetups.filter(part).map(clean),transactions:tables.transactions.filter(part).map(clean)};
       delete data.profile.is_admin;
-      for (const [table,col] of Object.entries({semester_items:'user_id',listings:'seller_id',messages:'sender_id',offers:'buyer_id',reports:'reporter_id',saves:'user_id',saved_searches:'user_id',
+      for (const [table,col] of Object.entries({listing_boosts:'seller_id',semester_items:'user_id',listings:'seller_id',messages:'sender_id',offers:'buyer_id',reports:'reporter_id',saves:'user_id',saved_searches:'user_id',
         verification_requests:'user_id',vouches:'voucher_id',blocks:'blocker_id',queue_entries:'user_id',wanted_posts:'user_id',wanted_replies:'user_id',notifications:'user_id',guardian_alerts:'guardian_id'}))
         data[table]=(tables[table]||[]).filter(r=>r[col]===id).map(clean);
       return data;
@@ -768,6 +768,7 @@
   ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'].forEach(function (k, i) { window.WebSocket[k] = i; });
 
   window.PasaUDemo = {
+    boosts: window.createDemoBoosts?.({tables, me: ME, student: () => persona === 'student', listing, persist}),
     setPersona: function (p) { setPersona(p); syncSession(); },
     persona: function () { return persona; },
     photo: function (path) { return imgs[path.split('/').pop()]; },

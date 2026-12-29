@@ -104,6 +104,14 @@ On staging, use two students to check that only the search owner can view their 
 2. Run database advisors against that staging project. Repeat two-student reservation races and competing offer decisions from separate connections. Confirm one reservation, one queue entry for a second claimant and one accepted offer per item. Try releasing an expiring reservation from a stale seller tab. Confirm the next eligible student gets one fresh hold and one turn notification. Test cancellation, alternatives, stale links, actual handover price, and the 90-day pricing threshold.
 3. Complete the Phase 6 push setup on staging. Check install, reconnect, opt-in, quiet hours, open-on-click and unsubscribe with disposable student accounts on Android and iOS. The local demo has simulated delivery only. Do not send test notifications to actual students.
 
+## Phase 8 listing boost demo
+
+Open [the UC shirt in the judges’ demo](judges.html?explore&open=102) or go to **Profile → Listings** in that demo. Choose **Boost listing**, select **₱20 for 24 hours** or **₱49 for 3 days**, review the total, then confirm the simulated payment. The receipt shows the end time in the Philippines. **Boost history** is under the seller’s listings.
+
+- One **Sponsored** spot appears above the matching newest listings. Matching boosts take turns when the results are refreshed in a different minute. The item occupies a single card. Campus and search filters, Saved, price sorting and blocks still apply.
+- Only an available item for sale can be boosted. A reservation or sale hides it from the sponsored spot. The clock continues while unavailable. Each listing can have one current boost. A boost never changes who gets an item or the order of the queue.
+- This demo uses sample listings and tab storage. It collects no payment details, sends no payment requests and has no effect on the live marketplace. Restarting the demo resets the sample data.
+
 ## Regression tests
 
 Use Node.js 20 or later and Google Chrome. From the project root run

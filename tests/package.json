@@ -2,7 +2,7 @@
   "name": "pasau-browser-tests",
   "private": true,
   "scripts": {
-    "test": "node --test --test-concurrency=1 phase1.cjs phase3.cjs phase4.cjs phase5.cjs phase6.cjs phase7.cjs pwa.cjs edge.cjs marketplace-db.cjs"
+    "test": "node --test --test-concurrency=1 phase1.cjs phase3.cjs phase4.cjs phase5.cjs phase6.cjs phase7.cjs boosts.cjs pwa.cjs edge.cjs marketplace-db.cjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4",

@@ -1,4 +1,4 @@
-/* PasaU marketplace features F1–F10 (no boosting). Needs db/features.sql run in Supabase. */
+/* PasaU marketplace features F1–F10. Needs db/features.sql run in Supabase. */
 (function () {
   var UC = window.UC;
   if (!UC) return;
@@ -852,6 +852,8 @@
       kids.push(h('div', { class: 'owner-row' }, [field('Status', stSel),
         btn('Edit', function () { detail.close(); openSell(l); }, true),
         btn('Renew', function () { return rpc('renew_listing', { p_listing: l.id }).then(function () { done('Renewed: it\u2019s back at the top of Newest'); }); }, true)]));
+      const boost = window.PasaUDemo?.boosts?.action(l, db, detail.close);
+      if (boost) kids.push(boost);
       if (l.status === 'active') kids.push(deals.checkListing(l, done));
       var line = h('div', { class: 'box' }, [h('h3', { text: 'People in line' }), h('p', { class: 'muted', text: 'Loading\u2026' })]);
       kids.push(line);
