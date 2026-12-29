@@ -111,7 +111,7 @@
     total = Math.max(0, n);
     badge.hidden = !total;
     badge.textContent = total > 9 ? '9+' : String(total);
-    btn.setAttribute('aria-label', total ? 'Chats, ' + total + ' unread' : 'Chats');
+    btn.setAttribute('aria-label', total ? 'Chats ' + total + ' unread' : 'Chats');
   }
 
   // ---------- Conversation list ----------
@@ -119,7 +119,9 @@
   function loadConvos() {
     return db.from('conversations').select(SELECT).order('created_at', { ascending: false }).then(function (r) {
       if (r.error) throw r.error;
-      convos = r.data || [];
+      // Keep draft text and in-flight sends attached to their conversation across refreshes.
+      var previous = new Map(convos.map(function (c) { return [c.id, c]; }));
+      convos = (r.data || []).map(function (c) { return Object.assign(previous.get(c.id) || {}, c); });
       if (!convos.length) return;
       var ids = convos.map(function (c) { return c.id; });
       var people = convos.map(otherId).filter(function (v, i, a) { return a.indexOf(v) === i; });
@@ -180,7 +182,7 @@
   }
 
   // ---------- The deal: where this chat's trade stands, and your next step (brief: .impeccable/briefs/chats-deal-strip.md) ----------
-  var MEET = 'id, listing_id, buyer_id, seller_id, spot, meet_at, proposed_by, status, created_at';
+  var MEET = 'id, listing_id, buyer_id, seller_id, spot, meet_at, proposed_by, status, created_at, choice_key';
   var LISTING = 'id, title, kind, status, reserved_by, school, price_php';
   function spotsFor(c) {
     if (window.UC_SPOTS_FOR) return window.UC_SPOTS_FOR((c.listings || {}).school);
@@ -272,6 +274,7 @@
   function localStamp(d) { return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
   function suggestForm(c) {
     var spot = h('select', { id: 'dock-spot' }, spotsFor(c).map(function (s) { return h('option', { value: s, text: s }); }));
+    UC_REVIEW_SPOTS(db, spot, c.listings?.school);
     var noon = new Date(); noon.setDate(noon.getDate() + 1); noon.setHours(12, 0, 0, 0);  // tomorrow at noon, the usual between-class slot
     var at = h('input', { id: 'dock-at', type: 'datetime-local', min: localStamp(new Date()), max: localStamp(new Date(Date.now() + 365 * 864e5)), value: localStamp(noon) });
     var send = act('Send suggestion', 'primary', function (b) {
@@ -360,6 +363,7 @@
     var acts = h('div', { class: 'dock-deal-acts' });
     var fresh = c.dealKey && c.dealKey !== d.key;  // changed while open: celebrate only the live transition
     c.dealKey = d.key;
+    if(live && m.choice_key)kids.push(h('a',{class:'dock-act',href:'index.html?open='+c.listing_id+'&focus=meetup',text:'Review pickup options'}));
     if (d.key === 'gone') {
       kids.push(line(l.status === 'removed' ? 'This listing was removed.' : l.status === 'sold' ? 'Sold to someone else.' : d.label + '.'));
     } else if (d.key === 'open') {
@@ -368,6 +372,8 @@
     } else if (d.key === 'reserved') {
       kids.push(line(dot('Reserved for ' + (buyer ? 'you' : name))), h('p', { class: 'dock-deal-hint', text: 'Pick a pickup spot and time on campus.' }));
       acts.append(act('Suggest a time', 'primary', function () { openForm(c); }));
+    } else if(d.key==='proposed'&&m.choice_key){
+      kids.push(line('Pickup options',where));acts.append(cancelBtn(m));
     } else if (d.key === 'proposed' && m.proposed_by !== me.id) {
       kids.push(line(name + ' suggested', where));
       acts.append(act('Accept', 'primary', function (b) { run(b, 'accept_meetup', { p_meetup: m.id }, 'Meetup confirmed.'); }),
@@ -406,6 +412,8 @@
       if (!cv) { note.textContent = 'That chat isn’t available.'; return; }
       if (!isOpen()) setOpen(true);
       current = cv; seen = {};
+      input.value = cv.draft || '';
+      sendBtn.disabled = !!cv.sending;
       if (!strip.isConnected) panel.insertBefore(strip, body);
       back.hidden = false; sub.hidden = false; compose.hidden = false; strip.hidden = false;
       say('');
@@ -419,6 +427,7 @@
       body.replaceChildren(thread);
       markRead(cv);
       db.from('messages').select('*').eq('conversation_id', cv.id).order('created_at').limit(200).then(function (r) {
+        if (current !== cv) return;
         thread.replaceChildren();
         if (r.error) return thread.append(h('p', { class: 'dock-muted', text: errText(r.error) }));
         (r.data || []).forEach(add);
@@ -450,19 +459,26 @@
     c.unread = 0;
     db.from('conversation_reads').upsert({ user_id: me.id, conversation_id: c.id, last_read_at: new Date().toISOString() }, { onConflict: 'user_id,conversation_id' }).then(function () {});
   }
-  compose.addEventListener('submit', function (e) {
+  input.addEventListener('input', function () { if (current) current.draft = input.value; });
+  compose.addEventListener('submit', async function (e) {
     e.preventDefault();
-    var text = input.value.trim();
-    if (!text || !current) return;
-    sendBtn.disabled = true;
-    db.from('messages').insert({ conversation_id: current.id, body: text }).select().single().then(function (r) {
-      sendBtn.disabled = false;
-      if (r.error) { note.textContent = 'Couldn’t send: ' + errText(r.error); return; }
-      note.textContent = '';
-      input.value = '';
+    var c = current, submitted = input.value;
+    if (!submitted.trim() || !c || c.sending) return;
+    c.draft = submitted;
+    sendBtn.disabled = c.sending = true;
+    try {
+      var r = await db.from('messages').insert({ conversation_id: c.id, body: submitted.trim() }).select().single();
+      if (r.error) throw r.error;
+      if (c.draft === submitted) c.draft = '';
+      if (current === c) { input.value = c.draft; note.textContent = ''; }
       add(r.data);
       bump(r.data);
-    });
+    } catch (error) {
+      if (current === c) note.textContent = 'Couldn’t send. ' + errText(error) + ' Tap Send to retry.';
+    } finally {
+      c.sending = false;
+      if (current === c) sendBtn.disabled = false;
+    }
   });
   function bump(m) {
     var c = convos.filter(function (x) { return x.id === m.conversation_id; })[0];
@@ -500,7 +516,7 @@
     navMe.hidden = false;
     navMe.href = 'profile.html';
     navMe.replaceChildren(p && p.avatar_url ? h('img', { src: p.avatar_url, alt: '' }) : document.createTextNode(initials(p && p.full_name)));
-    navMe.setAttribute('aria-label', 'Your profile' + (p && p.full_name ? ': ' + p.full_name : ''));
+    navMe.setAttribute('aria-label', (navMe.textContent ? navMe.textContent + ' · ' : '') + 'Your profile' + (p && p.full_name ? ': ' + p.full_name : ''));
   }
 
   // ---------- Start, and follow log-in / log-out on the home page ----------

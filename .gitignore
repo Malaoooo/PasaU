@@ -9,3 +9,5 @@ backups/
 .agents/
 skills-lock.json
 previews/
+tests/node_modules/
+supabase/.temp/

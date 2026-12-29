@@ -39,7 +39,7 @@
       var p = r.data || {};
       if (p.avatar_url) { var img = document.createElement('img'); img.src = p.avatar_url; img.alt = ''; navMe.replaceChildren(img); }
       else navMe.textContent = initials(p.full_name);
-      navMe.setAttribute('aria-label', 'Your profile' + (p.full_name ? ': ' + p.full_name : ''));
+      navMe.setAttribute('aria-label', (navMe.textContent ? navMe.textContent + ' · ' : '') + 'Your profile' + (p.full_name ? ': ' + p.full_name : ''));
     });
   }
   // Parent / guardian accounts only have the family page

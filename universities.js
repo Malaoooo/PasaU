@@ -81,3 +81,21 @@ window.UC_ALL_COURSES = function () {
   window.UC_SCHOOLS.forEach(function (s) { s.courses.forEach(function (c) { seen[c] = 1; }); });
   return Object.keys(seen).sort();
 };
+
+// Existing deals keep their agreed meeting point. Only published spots are labeled checked.
+window.UC_REVIEW_SPOTS = async function (db, select, school, keep) {
+  var campus = window.UC_SCHOOL_OF(school);
+  for (var option of select.options) option.textContent = 'Suggested · ' + option.value;
+  if (!campus) return;
+  try {
+    var result = await db.rpc('campus_pickups');
+    if (result.error || !Array.isArray(result.data)) return;
+    var approved = result.data.filter(x => x.school === campus.name).map(x => x.spot);
+    if (!approved.length) return;
+    var choice = select.value;
+    var choices = approved.map(spot => new Option('Checked · ' + spot, spot));
+    if (keep && !approved.includes(keep)) choices.unshift(new Option('Current · ' + keep, keep));
+    select.replaceChildren(...choices);
+    if (choice === keep || approved.includes(choice)) select.value = choice;
+  } catch (_) { /* Leave suggestions visible if the directory is offline. */ }
+};

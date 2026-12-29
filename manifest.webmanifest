@@ -1,0 +1,10 @@
+{
+  "id":"./","name":"PasaU · Campus Marketplace","short_name":"PasaU",
+  "start_url":"./index.html","scope":"./","display":"standalone",
+  "description":"Pass it on to the next batch. Find, sell and swap campus essentials.",
+  "background_color":"#F1F4F0","theme_color":"#1F5A36","lang":"en",
+  "icons":[
+    {"src":"logos/app-192.png","type":"image/png","sizes":"192x192","purpose":"any"},
+    {"src":"logos/app-512.png","type":"image/png","sizes":"512x512","purpose":"any maskable"}
+  ]
+}

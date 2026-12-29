@@ -23,14 +23,19 @@
 <link rel="stylesheet" href="site.css">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="semester.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="logos/app-192.png">
+<link rel="stylesheet" href="market.css">
 <script src="a11y.js"></script>
+<script defer src="language.js"></script>
 <script>try{var d=sessionStorage.getItem("pasau-nav");if(d){sessionStorage.removeItem("pasau-nav");var m=document.documentElement.getAttribute("data-motion");if(m!=="reduce"&&(m==="full"||!matchMedia("(prefers-reduced-motion: reduce)").matches))document.documentElement.dataset.navIn=d}}catch(e){}</script>
 <script src="motion.js"></script>
 </head>
 <body>
 <div class="page sub-page">
   <header class="nav">
-    <a class="logo" href="index.html" aria-label="PasaU home"><span class="mk" aria-hidden="true"></span><span class="lock say" aria-hidden="true"><span class="wm">Pasa<b>U</b></span><small>Kailangan mo? I'll Pasa<b>U</b>! ♻️</small></span></a>
+    <a class="logo" href="index.html" title="PasaU home"><span class="mk" aria-hidden="true"></span><span class="lock say"><span class="wm">Pasa<b>U</b></span><small>Kailangan mo? I'll Pasa<b>U</b>! ♻️</small></span></a>
     <div class="nav-right">
       <a class="round nav-me" id="nav-me" href="profile.html" aria-label="Your profile" hidden></a>
       <button class="round menu-btn" type="button" id="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="mnav"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
@@ -54,8 +59,8 @@
     <section class="um-hero" aria-labelledby="um-title">
       <div class="um-copy">
         <h1 id="um-title"><svg class="um-mark" viewBox="196 52 446 666" aria-hidden="true" focusable="false"><path d="M232 372 V515 A185 185 0 0 0 602 515 V372 H502 V515 A85 85 0 0 1 332 515 V372 Z" fill="currentColor"/><rect x="232" y="372" width="100" height="56" fill="#F2A900"/><rect x="502" y="372" width="100" height="56" fill="#F2A900"/><g transform="translate(137 -125)"><path d="M118 266 L280 197 L444 266 L280 336 Z" fill="#F2A900" stroke="#F2A900" stroke-width="10" stroke-linejoin="round"/><path d="M405 280 V372" stroke="#F2A900" stroke-width="11" stroke-linecap="round"/><circle cx="405" cy="381" r="17" fill="#F2A900"/></g></svg><span class="um-word">Pasa<span>Match</span></span></h1>
-        <p class="um-tag">Tell us what you need. PasaMatch finds who has it.</p>
-        <p class="um-lede">It shows what's listed right now, then asks the students most likely to have one: sellers with a match, students who got one before, and higher years in your course.</p>
+        <p class="um-tag">Looking for something specific?</p>
+        <p class="um-lede">Describe what you need. We’ll show you matching listings and ask students who might have it, including upperclassmen in your course.</p>
         <details class="um-how">
           <summary>How PasaMatch works<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
           <ol class="um-steps">
@@ -65,14 +70,15 @@
           </ol>
         </details>
       </div>
-      <form class="um-form" id="um-form" novalidate aria-labelledby="um-form-h">
-        <h2 id="um-form-h">Post a Looking For</h2>
+      <form class="um-form" id="um-form" inert aria-busy="true" novalidate aria-labelledby="um-form-h">
+        <h2 id="um-form-h">What are you looking for?</h2>
         <div class="field"><label for="um-need">What do you need?</label>
           <input id="um-need" type="text" maxlength="60" autocomplete="off" placeholder="e.g. anatomy textbook, PE shirt size M"></div>
         <div class="um-row">
           <div class="field"><label for="um-cat">Category</label><select id="um-cat"></select></div>
           <div class="field"><label for="um-max">Max price (₱)</label><input id="um-max" type="number" min="0" step="1" inputmode="numeric" placeholder="Optional"></div>
         </div>
+        <div class="field"><label for="um-code">Course code (optional)</label><input id="um-code" maxlength="20" placeholder="e.g. NCM 101"></div>
         <div class="field"><label for="um-school">Campus</label><select id="um-school"></select></div>
         <button class="pill um-go" type="submit" id="um-post">Find a match</button>
         <p class="note" id="um-note" aria-live="polite"></p>
@@ -108,11 +114,14 @@
 <script src="config.js"></script>
 <script>try{if(sessionStorage.getItem("pasau-demo"))document.write('<link rel="stylesheet" href="demo/tour.css"><script src="demo/data.js"><\/script><script src="demo/demo.js"><\/script><script src="demo/tour.js"><\/script>')}catch(e){}</script>
 <script src="lockdown.js"></script>
+<script src="campus.js"></script>
+<script src="semester.js"></script>
 <script src="universities.js"></script>
 <script src="ui.js"></script>
 <script src="unimatch.js"></script>
 <script src="messenger.js"></script>
 <script src="nav.js"></script>
+<script src="market.js"></script>
 <script src="transition.js"></script>
 </body>
 </html>

@@ -1,0 +1,103 @@
+/* Phase 7 uses the existing campus palette and type scale. */
+#tabs.life-nav{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:5px;border-radius:18px;background:var(--card);border:1px solid var(--line);overflow:visible;margin:14px 0}
+#tabs.life-nav button{padding:8px 16px;border:0;border-radius:13px;min-height:42px;line-height:1.2;min-width:0;overflow-wrap:anywhere;white-space:normal;flex:0 1 auto;color:var(--muted);font-size:14px}
+#tabs.life-nav button:is(:hover,:focus-visible){background:var(--card-2);color:var(--ink)}
+#tabs.life-nav button[aria-selected=true],#tabs.life-nav button[aria-expanded=true]{color:white;background:var(--brand-green)}
+#tabs.life-nav .life-more{margin-left:auto;font-size:18px;letter-spacing:1px}
+#tabs.life-nav button:nth-child(n+6){background:var(--card-2);flex:1 auto}
+#tabs.life-nav:not(.life-expanded) button:nth-child(n+6):not([aria-selected=true]){display:none}
+.life-quick,.life-cols,.life-pair,.life-line,.life-metrics{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.life-quick{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.life-quick a,.life-info{padding:14px 16px;background:var(--card-2);color:var(--ink);border:1px solid var(--line);text-decoration:none;border-radius:15px;font-weight:650;display:flex;align-items:center;min-height:46px}
+.life-quick a:hover,.life-quick a:focus-visible{border-color:var(--ink)}
+.life-quick a,.life-info,.life-shop-link{font-size:14px}
+.life-impact{padding:22px;border-radius:22px;background:var(--brand-green);color:#fff;overflow-wrap:anywhere;position:relative;isolation:isolate}
+.life-impact small{font-weight:800;font-size:12px;color:#ffda84;letter-spacing:.07em}
+.life-impact h2{color:white;margin:5px 0 17px;font-size:clamp(1.25rem,3vw,1.65rem);letter-spacing:-.03em}
+.life-impact .term-hint{color:white;margin:14px 0 0;font-size:13px}
+.life-metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.life-metrics>div{display:grid;gap:5px;padding:14px;border-radius:14px;background:rgb(255 255 255 / .11);font-size:14px}
+.life-metrics strong{font:800 1.55rem/1.15 var(--display);color:#ffcf66;letter-spacing:-.03em}
+.life-again{display:inline-flex!important;margin-top:8px}
+.life-kit summary{cursor:pointer;font-weight:700;min-height:28px}
+.life-kit[open] summary{padding-bottom:12px}
+.life-kit .term-row,.life-bar .term-row,.life-store>.term-row,.life-choices>.term-row{justify-content:space-between;align-items:center}
+.life-kit .term-field,.life-options .term-field{min-width:0;display:grid;gap:5px}
+.life-line{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr) minmax(0,1fr) 34px;align-items:end;padding:12px;border-radius:15px;background:var(--card-2)}
+.life-line input,.life-kit input,.life-kit select,.life-share textarea,.life-pulse select,.life-options input{min-width:0;max-width:100%;width:100%;font-size:16px}
+.life-options,.life-options+.linkish{grid-column:1/-1}
+.life-options:empty{display:none}
+.life-options .term-field{flex:1 1 65%}
+.life-options .term-row{align-items:end}
+.life-remove{font-size:23px;min-height:42px;min-width:34px;text-decoration:none}
+.life-shop-link{display:block;margin-top:6px;font-weight:650}
+.life-pulse select{width:auto}
+.life-cols{gap:24px}
+.life-cols>.term-stack{align-content:start;gap:10px}
+.life-track{height:7px;border-radius:10px;background:var(--line);margin-top:6px}
+.life-track i{display:block;height:100%;background:#28774c;border-radius:10px}
+.life-cols>:last-child .life-track i{background:#db9405}
+.life-store .term-grid:empty{display:none}
+.life-store .term-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,172px),1fr))}
+.life-share{min-width:0;max-width:100%}
+.life-share p{margin:5px 0 0}
+.life-bar,.life-line,.life-info,.life-pulse,.life-store,.life-kit,.life-choices{overflow-wrap:anywhere;min-width:0}
+.life-spec{display:flex;gap:5px;flex-wrap:wrap;font-size:12px;font-weight:600;align-items:center;margin:3px 0 0;line-height:1.35}
+.life-spec span{color:var(--muted);background:var(--card-2);padding:4px 7px;border-radius:7px;max-width:100%;overflow-wrap:anywhere}
+.life-spec .life-status{color:var(--ink);background:transparent;padding-inline:0}
+.life-status:before{content:'';display:inline-block;width:7px;height:7px;margin-right:4px;border-radius:50%;background:#399362;vertical-align:1px}
+.life-loading{display:grid;gap:13px;border:1px solid var(--line);border-radius:18px;padding:20px;min-height:164px;align-content:center}
+.life-loading i{background:var(--line);height:16px;border-radius:8px}
+.life-loading i:first-child{width:45%;height:28px}.life-loading i:last-child{width:70%}
+#grid .card{content-visibility:auto;contain-intrinsic-block-size:auto 390px}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-motion=reduce]) .life-loading i{animation:lifeload 1.1s ease-in-out infinite alternate}
+ html:not([data-motion=reduce]) :is(.life-impact,.life-kit[open]>.term-stack,.life-choices){animation:lifeshow .2s ease-out}
+}
+@keyframes lifeload{to{opacity:.45}}
+@keyframes lifeshow{from{opacity:.1;transform:translateY(4px)}}
+@media(max-width:660px){
+ #tabs.life-nav{gap:1px;padding:4px}
+ #tabs.life-nav button{padding:6px 4px;flex:1 1 min-content;font-size:clamp(12px,3.25vw,14px)}
+ #tabs.life-nav .life-more{flex:0 0 34px;margin:0;font-size:14px}
+ #tabs.life-nav button:nth-child(n+6){flex:1 1 28%}
+ .life-pair,.life-cols,.life-quick{grid-template-columns:minmax(0,1fr)}
+ .life-quick{gap:4px}.life-quick a{padding:10px 14px}
+ .life-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .life-impact{padding:17px}.life-metrics>div{padding:12px}
+ .life-line{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 34px;gap:7px}
+ .life-line label:first-child{grid-column:1/3}.life-line label:nth-child(2){grid-column:1}
+ .life-line label:nth-child(3){grid-column:2/4}.life-line .life-remove{grid-column:3;grid-row:1}
+ .life-kit .term-field{font-size:13px}
+ .life-store .term-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .life-pulse select{width:100%}
+ .life-spec{gap:4px;font-size:11px}
+ dialog[open] .sheet-in{padding-bottom:max(18px,env(safe-area-inset-bottom))}
+ dialog[open] .term-row .pill,dialog[open] button.linkish{min-height:42px}
+ #f-more select,#f-more input{min-width:0;max-width:100%;min-height:44px}
+}
+#tabs.life-nav button:nth-child(n+6)[aria-selected=true]{background:var(--brand-green);color:#fff}
+#tabs.life-nav:not(.life-expanded) button:nth-child(n+6)[aria-selected=true]{flex:1 0 100%;margin-top:4px;min-height:36px}
+.life-pulse select{background:var(--card-2);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:10px 14px;font:600 15px var(--display);min-height:44px}
+#grid .card .life-spec{padding-inline:12px;margin-block:5px 10px;align-self:start}
+#f-more #f-spec{flex:1 0 200px}
+.life-kit,.life-impact{scroll-margin-top:80px}
+.life-info{border-inline-start:4px solid #df9f17}
+.life-quick a:first-child{background:#fff2ca;color:#4a390e;border-color:#f9df90}
+.life-quick a{justify-content:space-between}
+#tabs.life-nav button:nth-child(-n+4){flex-shrink:0;white-space:nowrap}
+.life-kit[open] .life-line{border:1px solid var(--line)}
+@media(max-width:660px){
+ #tabs.life-nav button:nth-child(-n+4){flex:1 0 auto;font-size:clamp(12px,3.2vw,14px)}
+ #tabs.life-nav button:nth-child(n+6){flex:1 1 auto}
+ #f-more #f-spec{flex-basis:100%}
+ #grid .card .life-spec{padding-inline:10px}
+}
+@media(max-width:360px){
+ #tabs.life-nav button:nth-child(-n+4){flex-basis:38%;white-space:normal}
+ #tabs.life-nav .life-more{flex-basis:100%;min-height:32px}
+}
+
+.life-kit{border:1px solid var(--line);border-radius:18px;padding:16px;background:var(--card)}
+.life-kit summary{color:var(--ink)}
+.life-kit .term-field{font-weight:650;color:var(--ink)}

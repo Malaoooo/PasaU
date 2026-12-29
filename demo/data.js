@@ -17,7 +17,7 @@
   var SLU = 'Saint Louis University (SLU)', UC = 'University of the Cordilleras (UC)', UB = 'University of Baguio (UB)', UPB = 'University of the Philippines Baguio (UP Baguio)', BSU = 'Benguet State University (BSU)';
 
   var people = [
-    { id: ME, full_name: 'Andrea Santos', display_name: 'Andrea Santos', school: UC, course: 'BS Nursing', year_level: '2nd year', verified: true, vouch_count: 4, avatar_url: null, created_at: ago(24 * 60), show_full_name: true, show_course_year: true, notify_prefs: {}, is_admin: false, suspended: false, email: 'andrea.santos@students.uc-bcf.edu.ph' },
+    { id: ME, badge_method: 'school_email', full_name: 'Andrea Santos', display_name: 'Andrea Santos', school: UC, course: 'BS Nursing', year_level: '2nd year', verified: true, vouch_count: 4, avatar_url: null, created_at: ago(24 * 60), show_full_name: true, show_course_year: true, notify_prefs: {}, is_admin: false, suspended: false, email: 'andrea.santos@students.uc-bcf.edu.ph' },
     { id: MIGUEL, full_name: 'Miguel Reyes', display_name: 'Miguel Reyes', school: UC, course: 'BS Civil Engineering', year_level: '3rd year', verified: true, vouch_count: 7, avatar_url: null, created_at: ago(24 * 90) },
     { id: BEA, full_name: 'Bea Flores', display_name: 'Bea Flores', school: UC, course: 'BS Nursing', year_level: '4th year', verified: true, vouch_count: 2, avatar_url: null, created_at: ago(24 * 40) },
     { id: PAOLO, full_name: 'Paolo Cruz', display_name: 'Paolo C.', school: UB, course: 'BS Criminology', year_level: '1st year', verified: false, vouch_count: 0, avatar_url: null, created_at: ago(24 * 10) },
@@ -38,7 +38,7 @@
   var listings = [
     L({ title: 'Anatomy & Physiology (Marieb, 11th ed.)', category: 'books', price_php: 850, retail_php: 2400, condition: 'Like new', size: '11th edition', pickup_spot: 'Library lobby', school: UC, seller_id: BEA, course_code: 'NCM 101', year_level: '1st year', description: 'Light pencil notes in chapters 1–4 only. No torn pages.', photos: ['books-red.png', 'books-blue.png'], views: 41 }),
     L({ title: 'UC PE Shirt (Medium)', category: 'uniforms', price_php: 200, retail_php: 450, condition: 'Used', size: 'M', pickup_spot: 'Gym lobby', school: UC, seller_id: ME, photos: ['shirt-green.png'], views: 23 }),
-    L({ title: 'Casio fx-991ES Plus Calculator', category: 'supplies', price_php: 600, retail_php: 1100, condition: 'Like new', pickup_spot: 'Canteen', school: UC, seller_id: MIGUEL, description: 'Exam-approved. Comes with the hard cover and fresh battery.', photos: ['calc.png'], views: 58 }),
+    L({ title: 'Casio fx-991ES Plus Calculator', size:'fx-991ES Plus', category: 'supplies', price_php: 600, retail_php: 1100, condition: 'Like new', pickup_spot: 'Canteen', school: UC, seller_id: MIGUEL, description: 'Exam-approved. Comes with the hard cover and fresh battery.', photos: ['calc.png'], views: 58 }),
     L({ title: 'Engineering Drawing Set', category: 'lab_art', price_php: 350, condition: 'Used', pickup_spot: 'Guard house', school: UC, seller_id: MIGUEL, photos: ['bag-orange.png'], status: 'reserved', reserved_by: ME }),
     L({ title: 'Criminology Uniform Pants (32)', category: 'uniforms', price_php: 300, condition: 'Like new', size: '32 waist', pickup_spot: 'Student center', school: UB, seller_id: PAOLO, photos: ['pants.png'] }),
     L({ title: 'Nursing Fundamentals Reviewer', category: 'books', price_php: 0, kind: 'free', condition: 'Used', pickup_spot: 'Library lobby', school: UC, seller_id: BEA, photos: ['books-gold.png'] }),
@@ -64,6 +64,11 @@
   ];
 
   var tables = {
+    semester_items: [
+      {id:2001,user_id:ME,title:'Anatomy textbook',budget:900,course_code:'NCM 101',state:'needed',created_at:ago(22)},
+      {id:2002,deal_id:601,user_id:ME,title:'Drawing set',budget:400,state:'reserved',created_at:ago(21)},
+      {id:2003,user_id:ME,title:'Clinical duty shoes',budget:500,spent:0,state:'acquired',created_at:ago(20)}
+    ],
     listings: listings, conversations: conversations, wanted_posts: wanted_posts,
     profiles: people, public_profiles: people,
     meetups: [{ id: 801, listing_id: DRAW.id, buyer_id: ME, seller_id: MIGUEL, spot: 'Guard house', meet_at: MEET_AT, proposed_by: MIGUEL, status: 'accepted', created_at: ago(3) }],
@@ -79,6 +84,7 @@
       { id: 8, conversation_id: 503, sender_id: PAOLO, body: 'Hi po, does the PE shirt still fit a medium?', created_at: ago(1) }
     ],
     offers: [
+      { id: 703, listing_id: byTitle('Criminology').id, buyer_id: ME, amount_php: 225, counter_php: 260, status: 'pending', created_at: ago(1), offered: null },
       { id: 701, listing_id: SHIRT.id, buyer_id: PAOLO, amount_php: 180, status: 'pending', created_at: ago(2), offered: null },
       { id: 702, listing_id: SHIRT.id, buyer_id: KRIS, amount_php: null, status: 'pending', created_at: ago(1), offered: { id: BAG.id, title: BAG.title } }
     ],
@@ -91,8 +97,8 @@
     ],
     transactions: [
       { id: 601, listing_id: DRAW.id, buyer_id: ME, seller_id: MIGUEL, kind: 'sell', price_php: 350, status: 'meetup', created_at: ago(20), updated_at: ago(3), listing: { id: DRAW.id, title: DRAW.title, listing_photos: DRAW.listing_photos } },
-      { id: 602, listing_id: 9001, buyer_id: KRIS, seller_id: ME, kind: 'sell', price_php: 400, status: 'completed', created_at: ago(24 * 9), updated_at: ago(24 * 8), listing: { id: 9001, title: 'Medical-Surgical Nursing Handbook', listing_photos: [{ path: 'books-gold.png', position: 0 }] } },
-      { id: 603, listing_id: 9002, buyer_id: ME, seller_id: BEA, kind: 'free', price_php: 0, status: 'completed', created_at: ago(24 * 15), updated_at: ago(24 * 14), listing: { id: 9002, title: 'Clinical Duty White Shoes (7)', listing_photos: [{ path: 'shirt-white.png', position: 0 }] } }
+      { id: 602, retail_snapshot: 1250, handed_over_at: ago(24 * 8), listing_id: 9001, buyer_id: KRIS, seller_id: ME, kind: 'sell', price_php: 400, status: 'completed', created_at: ago(24 * 9), updated_at: ago(24 * 8), listing: { id: 9001, title: 'Medical-Surgical Nursing Handbook', listing_photos: [{ path: 'books-gold.png', position: 0 }] } },
+      { id: 603, retail_snapshot: 650, handed_over_at: ago(24 * 14), listing_id: 9002, buyer_id: ME, seller_id: BEA, kind: 'free', price_php: 0, status: 'completed', created_at: ago(24 * 15), updated_at: ago(24 * 14), listing: { id: 9002, title: 'Clinical Duty White Shoes (7)', category:'uniforms',size:'7',retail_php:650, listing_photos: [{ path: 'shirt-white.png', position: 0 }] } }
     ],
     vouches: [
       { voucher_id: BEA, vouchee_id: ME, note: 'Smooth handover at the library, item exactly as described.', created_at: ago(48) },
@@ -124,7 +130,6 @@
   var rpcs = {
     unread_counts: [{ conversation_id: 503, unread: 1 }],
     queue_count: 1, queue_position: 0, bump_view: null,
-    wanted_matches: [ANAT, NURSE],
     my_family: { guardians: [{ id: MARIA, name: 'Maria Santos', email: 'maria.santos@gmail.com', since: ago(24 * 5), share_meetups: true, share_deals: true }], invite: null },
     create_guardian_invite: { code: '3FA94C0B21', expires_at: ahead(24 * 7) },
     check_guardian_invite: { student: 'Andrea Santos', school: UC, expires_at: ahead(24 * 6) },

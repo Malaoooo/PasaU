@@ -34,7 +34,10 @@
 /* ---------- Ground ---------- */
 body, body:has(.hero) { background: var(--bg); color: var(--ink); }
 html { scrollbar-color: var(--muted) var(--bg); }
-.page { gap: clamp(48px, 7vw, 88px); }
+.page { gap: clamp(48px, 7vw, 88px); grid-template-columns: minmax(0, 1fr); }
+.page > main, .catalog, .hero-copy { min-width: 0; }
+.hero:has(.stage[hidden]) .hero-copy { grid-column: 1 / -1; }
+.price-warning { flex-basis: 100%; color: var(--err); font-size: 14px; }
 h1, h2, h3 { letter-spacing: -0.03em; }
 h2 { font-size: clamp(28px, 3.6vw, 44px); font-weight: 700; }
 :focus-visible { border-radius: 8px; }
@@ -108,7 +111,6 @@ h2 { font-size: clamp(28px, 3.6vw, 44px); font-weight: 700; }
 }
 .card:hover { transform: translateY(-3px); box-shadow: 0 22px 40px -24px var(--shadow); }
 .card .media { border-radius: 14px; margin-bottom: 10px; background: var(--media-bg); }
-.card > :not(.media):not(.badge):not(.state):not(.heart) { padding-inline: 6px; }
 .card .name { font-weight: 600; font-size: 15px; text-align: left; }
 .campus-tag:not(.unset) { background: var(--brand-green); color: #FFFFFF; }
 .card .price { font-family: var(--display); font-weight: 700; font-size: 24px; letter-spacing: -0.02em; }
@@ -222,8 +224,25 @@ html[data-nav-in="back"]::before { animation: turn-ccw-b .42s .05s cubic-bezier(
 @keyframes ride-r { to { translate: 100vw 0; } }
 @keyframes ride-l { to { translate: -100vw 0; } }
 
+/* Keep the controls inside the header when the navigation switches layouts. */
+@media (max-width: 560px), (min-width: 861px) and (max-width: 960px) {
+  .nav .logo .lock.say small { display: none; }
+}
+@media (max-width: 480px) {
+  .cta .stack, .p-main, .card { grid-template-columns: minmax(0, 1fr); }
+  .p-status { flex-wrap: wrap; }
+  .p-status select { max-width: 100%; min-width: 0; }
+  html[data-text] .p-main { flex-basis: 100%; }
+  html[data-text] #grid { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* ---------- Phones: one floating thing, a lighter hero, a calmer top bar ---------- */
 @media (max-width: 480px) {
+  .nav { gap: 6px; }
+  .nav .logo { padding-inline: 0; }
+  .nav-right { gap: 6px; }
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .campus-row, .search { max-width: 100%; }
   /* Sell moves into the top bar (logged in); the floating pill goes, so only the chat button floats */
   .fab { display: none !important; }
   .nav .nav-sell { display: inline-flex; height: 40px; padding-inline: 16px; }
@@ -244,3 +263,11 @@ html[data-nav-in="back"]::before { animation: turn-ccw-b .42s .05s cubic-bezier(
 :root[data-theme="dark"] .mnav .mnav-sell { color: var(--moss); }
 .nav-sell { gap: 0; }
 .nav-sell .sell-long { margin-left: .28em; }
+
+@media (max-width: 359px) {
+  .nav .logo .mk { width: 26px; }
+  .nav .nav-sell { padding-inline: 10px; }
+  .hero h1 { font-size: 33px; }
+  .um-hero h1 { font-size: 40px; }
+  .hero, .um-hero { padding-inline: 16px; }
+}

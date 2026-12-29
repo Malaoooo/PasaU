@@ -63,7 +63,7 @@
       return fn.apply(this, arguments);
     };
   }
-  function photoUrl(path) { return db.storage.from('listing-photos').getPublicUrl(path).data.publicUrl; }
+  function photoUrl(path) { return window.UCListingPhoto(db, path); }
 
   // One reusable pop-up per feature
   var sheetN = 0;
@@ -103,11 +103,20 @@
   function initials(name) { var p = norm(name).split(' '); return ((p[0] || '?').charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : '')).toUpperCase(); }
   var noteChannel = null, unread = 0;
   function setUnread(n) { unread = n; bellCount.textContent = n; bellCount.hidden = n === 0; bellBtn.setAttribute('aria-label', 'Notifications, ' + n + ' unread'); }
+  var profileRequest;
+  function loadProfile(id) {
+    if (!profileRequest || profileRequest.id !== id) {
+      profileRequest = { id: id, result: db.from('profiles').select('full_name, school, year_level, course')
+        .eq('id', id).maybeSingle().then(function (r) { return r.data; }) };
+    }
+    return profileRequest.result;
+  }
   function onUser(u) {
     me = u;
     bellBtn.hidden = !u;
     if (noteChannel) { db.removeChannel(noteChannel); noteChannel = null; }
     profile = null;
+    profileRequest = null;
     UC.blocked = {};
     renderWanted();
     if (!u) { if (UC.refilter) UC.refilter(); return; }
@@ -115,8 +124,9 @@
     db.from('profiles').select('role').eq('id', u.id).maybeSingle().then(function (r) {
       if (r.data && r.data.role === 'guardian' && !document.querySelector('dialog[open]')) location.replace('family.html');
     });
-    db.from('profiles').select('full_name, school, year_level, course').eq('id', u.id).maybeSingle().then(function (r) {
-      profile = r.data;
+    loadProfile(u.id).then(function (data) {
+      if (me?.id !== u.id) return;
+      profile = data;
       if (profile && UC.campusDefault) UC.campusDefault(profile.school);
       refreshFilterOptions();
       renderForYou();
@@ -125,10 +135,12 @@
     db.from('blocks').select('blocked_id').then(function (r) {
       (r.data || []).forEach(function (x) { UC.blocked[x.blocked_id] = 1; });
       if (UC.refilter) UC.refilter();
+      document.dispatchEvent(new Event('uc:blocks'));
     });
     db.from('notifications').select('id', { count: 'exact', head: true }).eq('read', false).then(function (r) { setUnread(r.count || 0); });
     noteChannel = db.channel('notes-' + u.id)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: 'user_id=eq.' + u.id }, function (p) {
+        if (/^(Price drop:|New search match:)/.test(p.new.body)) UC.reload();
         setUnread(unread + 1);
         toast(p.new.body);
       })
@@ -136,8 +148,8 @@
   }
   document.addEventListener('uc:user', function (e) { if ((e.detail && e.detail.id) !== (me && me.id) || !noteChannel) onUser(e.detail); });
 
-  // ---------- Search & discovery: sort up front; course, year, type, condition, price behind "More filters" ----------
-  // The campus is picked in the hero (index.html, UC.campus); it groups listings instead of hiding them.
+  // ---------- Search & discovery: sort up front; course, year, type, condition, price behind "Filters" ----------
+  // Campus first by default. Strict campus mode applies to every listing collection.
   var SCHOOLS = window.UC_SCHOOLS || [];
   UC.blocked = UC.blocked || {};
   var fs = {};
@@ -149,16 +161,21 @@
   var fKind = h('select', { id: 'f-kind', 'aria-label': 'Listing type' },
     [opt('', 'Sale, swap & free'), opt('sell', 'For sale'), opt('swap', 'Swap'), opt('free', 'Free'), opt('wanted', 'Looking For posts (PasaMatch)')]);
   var fCond = h('select', { id: 'f-cond', 'aria-label': 'Condition' }, options(CONDITIONS, 'Any condition'));
+  var fSpec=h('select',{id:'f-spec','aria-label':'Edition, size or model'},[opt('','Edition, size or model')]);
   var fMin = h('input', { id: 'f-min', type: 'number', min: 0, step: 1, inputMode: 'numeric', placeholder: 'Min ₱', 'aria-label': 'Minimum price in pesos' });
   var fMax = h('input', { id: 'f-max', type: 'number', min: 0, step: 1, inputMode: 'numeric', placeholder: 'Max ₱', 'aria-label': 'Maximum price in pesos' });
   var fReset = h('button', { class: 'reset', type: 'button', text: 'Clear filters' });
-  var fMore = h('button', { class: 'more', type: 'button', text: 'More filters', 'aria-expanded': 'false', 'aria-controls': 'f-more' });
-  var morePanel = h('div', { id: 'f-more', class: 'filters-more', hidden: true }, [fCourse, fCode, fYear, fKind, fCond, fMin, fMax, fReset]);
-  document.getElementById('filters-mount').append(h('div', { class: 'filters', role: 'group', 'aria-label': 'Filter and sort listings' }, [fSort, fMore, morePanel]));
+  var fMore = h('button', { class: 'more', type: 'button', text: 'Filters', 'aria-expanded': 'false', 'aria-controls': 'f-more' });
+  var rangeNote = h('p', { class: 'price-warning', id: 'f-warning', role: 'status', hidden: true });
+  var scope = h('input', { type: 'checkbox', id: 'f-campus-only' });
+  var scopeText = h('span');
+  var scopeField = h('label', { class: 'campus-scope', hidden: true }, [scope, scopeText]);
+  scope.addEventListener('change', function () { UC.setOnlyCampus(scope.checked); });
+  var morePanel = h('div', { id: 'f-more', class: 'filters-more', hidden: true }, [fCourse, fCode, fYear, fKind, fCond, fSpec, fMin, fMax, fReset, scopeField, rangeNote]);
+  document.getElementById('filters-mount').append(h('div', { class: 'filters', role: 'group', 'aria-label': 'Filter and sort listings' }, [h('div', { class: 'sort-wrap' }, [fSort]), fMore, morePanel]));
   function setMore(open) {
     morePanel.hidden = !open;
     fMore.setAttribute('aria-expanded', open ? 'true' : 'false');
-    fMore.textContent = open ? 'Fewer filters' : 'More filters';
   }
   fMore.addEventListener('click', function () { setMore(morePanel.hidden); });
   UC.openFilters = function () { setMore(true); setTimeout(function () { fCourse.focus({ preventScroll: true }); }, 450); };
@@ -182,26 +199,48 @@
   // Course choices follow the chosen campus
   function refreshFilterOptions() {
     var listed = Object.values(UC.listings), sc = campusSchool();
+    var selectedSpec=fSpec.value;
+    var specs=uniq(listed.map(function(l){return l.size;})).sort();
+    if(selectedSpec&&!specs.includes(selectedSpec))specs.push(selectedSpec);
+    setOptions(fSpec,specs,'Edition, size or model');
+    scopeField.hidden = !sc;
+    scope.checked = UC.onlyCampus;
+    scopeText.textContent = 'Only show listings at ' + campusLabel(sc);
     var base = sc ? sc.courses : (window.UC_ALL_COURSES ? window.UC_ALL_COURSES() : []);
     var typed = listed.filter(function (l) { return !sc || inCampus(l, sc); }).map(function (l) { return l.program; });
     setOptions(fCourse, uniq(base.concat(typed)).sort(), sc ? 'All ' + campusLabel(sc) + ' courses' : 'All courses');
   }
-  function num(v) { return v === '' ? null : Math.max(0, parseInt(v, 10) || 0); }
+  function invalidPrice(input) {
+    return input.validity.badInput || (input.value !== '' &&
+      (!Number.isSafeInteger(input.valueAsNumber) || input.valueAsNumber < Number(input.min) || input.valueAsNumber > 2147483647));
+  }
   function readQuiet() {
+    var min = fMin.value === '' ? null : fMin.valueAsNumber, max = fMax.value === '' ? null : fMax.valueAsNumber;
+    var invalid = invalidPrice(fMin) || invalidPrice(fMax);
+    var reversed = !invalid && min != null && max != null && min > max;
+    rangeNote.textContent = invalid ? 'Enter whole pesos of zero or more.' : reversed ? 'Minimum price cannot exceed maximum price.' : '';
+    rangeNote.hidden = !rangeNote.textContent;
+    [fMin, fMax].forEach(function (input) {
+      input.setAttribute('aria-invalid', String(invalidPrice(input) || reversed));
+      input.setAttribute('aria-describedby', 'f-warning');
+    });
+    if (invalid || reversed) min = max = null;
     fs = { course: fCourse.value, code: fCode.value.replace(/\s+/g, '').toUpperCase(), year: fYear.value,
-           kind: fKind.value, cond: fCond.value, min: num(fMin.value), max: num(fMax.value) };
+           kind: fKind.value, cond: fCond.value, min: min, max: max };
+    if(fSpec.value) fs.spec=fSpec.value;
     UC.sortKey = fSort.value;
   }
   function readFilters() { readQuiet(); if (UC.refilter) UC.refilter(); }
   fKind.addEventListener('change', function () {
-    if (fKind.value === 'wanted') { fKind.value = ''; location.href = 'unimatch.html'; return; }
+    if (fKind.value === 'wanted') { fKind.value = ''; UC.askMatch().click(); return; }
     readFilters();
   });
-  [fSort, fCourse, fYear, fCond].forEach(function (el) { el.addEventListener('change', readFilters); });
+  [fSort, fCourse, fYear, fCond, fSpec].forEach(function (el) { el.addEventListener('change', readFilters); });
   [fCode, fMin, fMax].forEach(function (el) { el.addEventListener('input', readFilters); });
   UC.clearFilters = function () {
-    [fCourse, fYear, fKind, fCond].forEach(function (el) { el.value = ''; });
+    [fCourse, fYear, fKind, fCond, fSpec].forEach(function (el) { el.value = ''; });
     fCode.value = fMin.value = fMax.value = '';
+    if (UC.onlyCampus) UC.setOnlyCampus(false);
     refreshFilterOptions();
     readQuiet();
   };
@@ -216,10 +255,12 @@
   UC.activeFilters = function () {
     var out = [];
     function chip(label, clear) { out.push({ label: label, clear: function () { clear(); readQuiet(); } }); }
+    if (UC.onlyCampus) chip(campusLabel(campusSchool()) + ' only', function () { UC.setOnlyCampus(false); });
     if (fs.course) chip(fs.course, function () { fCourse.value = ''; });
     if (fs.code) chip('Course ' + fCode.value.trim().toUpperCase(), function () { fCode.value = ''; });
     if (fs.year) chip(fs.year, function () { fYear.value = ''; });
     if (fs.kind) chip(KIND_LABEL[fs.kind], function () { fKind.value = ''; });
+    if(fs.spec)chip(fs.spec,function(){fSpec.value='';});
     if (fs.cond) chip(fs.cond, function () { fCond.value = ''; });
     if (fs.min != null || fs.max != null) {
       chip(fs.min != null && fs.max != null ? peso(fs.min) + '–' + peso(fs.max) : fs.min != null ? peso(fs.min) + ' and up' : 'Up to ' + peso(fs.max),
@@ -229,16 +270,16 @@
   };
   UC.match = function (card) {
     var d = card.dataset;
+    if (UC.onlyCampus && d.campus !== UC.campus) return false;
     if (d.seller && UC.blocked[d.seller]) return false;
-    if (!d.id) return true; // example cards
     var price = d.price === '' ? null : +d.price;
-    return (!fs.course || same(d.program, fs.course)) &&
+    return (!fs.spec || same(fs.spec, d.spec)) && (!fs.course || same(d.program, fs.course)) &&
       (!fs.year || d.year === fs.year) && (!fs.code || d.course.replace(/\s+/g, '').indexOf(fs.code) !== -1) &&
       (!fs.kind || d.kind === fs.kind) && (!fs.cond || d.cond === fs.cond) &&
       (fs.min == null || (price != null && price >= fs.min)) && (fs.max == null || (price != null && price <= fs.max));
   };
   readQuiet();
-  document.addEventListener('uc:listings', refreshFilterOptions);
+  document.addEventListener('uc:listings', function () { refreshFilterOptions(); readQuiet(); });
   document.addEventListener('uc:campus', function () { refreshFilterOptions(); readQuiet(); renderSpotlight(); renderForYou(); renderWanted(); });
 
   // ---------- Free & swaps: the shop's own cards, free and swap in separate groups, your campus first ----------
@@ -251,7 +292,7 @@
   function renderSpotlight() {
     if (!fsSection || !UC.cardFor) return;
     var sc = campusSchool();
-    var live = Object.values(UC.listings).filter(function (l) { return l.status === 'active' && !(UC.blocked && UC.blocked[l.seller_id]); })
+    var live = Object.values(UC.listings).filter(function (l) { return l.status === 'active' && (!UC.onlyCampus || inCampus(l, sc)) && !(UC.blocked && UC.blocked[l.seller_id]); })
       .sort(function (a, b) { return (inCampus(b, sc) ? 1 : 0) - (inCampus(a, sc) ? 1 : 0) || new Date(b.bumped_at || b.created_at) - new Date(a.bumped_at || a.created_at); });
     var total = 0;
     ['free', 'swap'].forEach(function (k) {
@@ -302,40 +343,55 @@
     forYouRow.replaceChildren.apply(forYouRow, items.map(spotCard));
   }
   document.addEventListener('uc:listings', renderForYou);
+  document.addEventListener('uc:blocks', function () { renderSpotlight(); renderForYou(); });
   renderSpotlight();
   refreshFilterOptions();
 
+  var discovery = window.PasaDiscovery({
+    UC: UC, db: db, h: h, sheet: sheet, icon: svgIcon, spotCard: spotCard, categories: CATS,
+    read: function () {
+      readQuiet();
+      return Object.assign(UC.browseState(), fs, { sort: fSort.value, invalid: !rangeNote.hidden });
+    },
+    restore: function (state) {
+      UC.restoreBrowse(state, function () {
+        refreshFilterOptions();
+        if (state.course && !Array.from(fCourse.options).some(function (o) { return o.value === state.course; }))
+          fCourse.append(opt(state.course, state.course));
+        fCourse.value = state.course;
+        fYear.value = state.year;
+        fCode.value = state.code;
+        fKind.value = state.kind;
+        fCond.value = state.cond;
+        if(state.spec&&![...fSpec.options].some(o=>o.value===state.spec))fSpec.append(opt(state.spec,state.spec));
+        fSpec.value=state.spec||'';
+        fMin.value = state.min == null ? '' : state.min;
+        fMax.value = state.max == null ? '' : state.max;
+        fSort.value = state.sort;
+        readQuiet();
+        setMore(false);
+      });
+    }
+  });
+  UC.askMatch = discovery.askMatch;
   // ---------- F1 / F2 / F3: sell, give away or swap ----------
   var sellSheet = sheet();
   UC.openSell = need(openSell);
   document.querySelectorAll('[data-sell]').forEach(function (b) { b.addEventListener('click', UC.openSell); });
-  // Phone shortcuts under the hero search: pick the category in the shop and go there
-  document.querySelectorAll('[data-jump]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var chip = document.querySelector('.chips [data-cat="' + b.getAttribute('data-jump') + '"]'), shop = document.getElementById('shop');
-      if (chip) chip.click();
-      if (shop) shop.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    });
-  });
-  // The floating Sell button tucks away while you scroll down through listings and comes back when you scroll up
-  (function () {
-    var fab = document.querySelector('.fab'), lastY = scrollY, busy = false;
-    if (!fab) return;
-    addEventListener('scroll', function () {
-      if (busy) return;
-      busy = true;
-      requestAnimationFrame(function () {
-        var y = scrollY;
-        if (Math.abs(y - lastY) > 8) { fab.classList.toggle('tuck', y > lastY && y > 300); lastY = y; }
-        busy = false;
-      });
-    }, { passive: true });
-    fab.addEventListener('focus', function () { fab.classList.remove('tuck'); });
-  })();
-  function openSell(ex, preset) {
+  async function openSell(ex, preset) {
     ex = ex && ex.id ? ex : null;
     if (!ex && window.PASAU_LOCKED) { toast(window.PASAU_LOCKED_MSG); return; }
-    var kind = ex ? ex.kind : 'sell';
+    if (!me || sellSheet.dlg.open) return;
+    var owner = me.id, storage = !ex && window.PasaDrafts.forUser(owner, preset), draft, unavailable = false;
+    if (storage) {
+      try { draft = await storage.read(); } catch (e) { unavailable = true; }
+      if (!me || me.id !== owner || sellSheet.dlg.open) return;
+    }
+    // The mobile shortcut and ?sell links can open before the account request finishes.
+    var sellerProfile = profile || await loadProfile(owner);
+    if (me?.id !== owner || sellSheet.dlg.open) return;
+    if (!sellerProfile) { toast('Couldn’t load your campus. Please try again.'); return; }
+    var kind = ex ? ex.kind : draft ? draft.kind : 'sell';
     var seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Listing type' });
     var title = h('input', { id: 's-title', type: 'text', maxLength: 80, placeholder: 'e.g. PE shirt, size M' });
     var cat = h('select', { id: 's-cat' }, options(Object.keys(CATS), 'Choose…', CATS));
@@ -344,15 +400,16 @@
     var retail = h('input', { id: 's-retail', type: 'number', min: 1, step: 1, inputMode: 'numeric', placeholder: 'Optional' });
     var swapFor = h('input', { id: 's-swap', type: 'text', maxLength: 120, placeholder: 'e.g. Calculator or lab gown, size S' });
     var size = h('input', { id: 's-size', type: 'text', maxLength: 60 });
-    var spot = h('select', { id: 's-spot' }, options(spotsFor(profile && profile.school, ex && ex.pickup_spot)));
+    var spot = h('select', { id: 's-spot' }, options(spotsFor(ex?.school || sellerProfile.school, ex && ex.pickup_spot)));
+    UC_REVIEW_SPOTS(db, spot, ex?.school || sellerProfile.school, ex?.pickup_spot);
     var desc = h('textarea', { id: 's-desc', maxLength: 600, placeholder: 'Anything a buyer should know' });
-    var mySchool = profile && window.UC_SCHOOL_BY_NAME ? window.UC_SCHOOL_BY_NAME(profile.school) : null;
+    var mySchool = window.UC_SCHOOL_OF(ex?.school || sellerProfile.school);
     var courseList = mySchool ? mySchool.courses : (window.UC_ALL_COURSES ? window.UC_ALL_COURSES() : []);
     var program = h('select', { id: 's-program' }, [opt('', 'Not for a specific course')].concat(courseList.map(function (c) { return opt(c, c); }), [opt('other', 'Other (type it)')]));
     var programOther = h('input', { id: 's-program-other', type: 'text', maxLength: 60, placeholder: 'Type the course', 'aria-label': 'Course name', hidden: true });
-    if (profile && profile.course) {
-      if (courseList.indexOf(profile.course) !== -1) program.value = profile.course;
-      else { program.value = 'other'; programOther.hidden = false; programOther.value = profile.course; }
+    if (sellerProfile.course) {
+      if (courseList.indexOf(sellerProfile.course) !== -1) program.value = sellerProfile.course;
+      else { program.value = 'other'; programOther.hidden = false; programOther.value = sellerProfile.course; }
     }
     program.addEventListener('change', function () { programOther.hidden = program.value !== 'other'; if (!programOther.hidden) programOther.focus(); });
     var course = h('input', { id: 's-course', type: 'text', maxLength: 20, placeholder: 'e.g. CHEM 101' });
@@ -369,6 +426,8 @@
     }
     cat.addEventListener('change', drawSize);
     var priceRow = h('div', { class: 'grid2' }, [field('Price (₱)', price), field('Original price (₱)', retail)]);
+    var bundle = Semester.bundle(price, ex?.bundle || draft?.bundle, queueDraft);
+    bundle.host.hidden = kind !== 'sell';
     var swapRow = field('What do you want in exchange?', swapFor);
     var send = h('button', { class: 'pill', type: 'submit', text: 'Post listing' });
     var note = noteEl();
@@ -378,7 +437,9 @@
           kind = k;
           [].forEach.call(seg.children, function (b, i) { b.setAttribute('aria-pressed', ['sell', 'free', 'swap'][i] === k ? 'true' : 'false'); });
           priceRow.hidden = k !== 'sell';
+          bundle.host.hidden = k !== 'sell';
           swapRow.hidden = k !== 'swap';
+          queueDraft();
         } }));
     });
     swapRow.hidden = kind !== 'swap';
@@ -390,11 +451,8 @@
     function drawKept() {
       current.replaceChildren.apply(current, keptPhotos.map(function (ph) {
         return h('span', { class: 'kept' }, [h('img', { src: photoUrl(ph.path), alt: '' }), h('button', { type: 'button', class: 'x', 'aria-label': 'Remove this photo', text: '\u00D7', onclick: function () {
-          db.from('listing_photos').delete().eq('listing_id', ex.id).eq('path', ph.path).then(function (r) {
-            if (r.error) return say(note, errText(r.error), true);
-            keptPhotos = keptPhotos.filter(function (k) { return k !== ph; });
-            drawKept();
-          });
+          keptPhotos = keptPhotos.filter(function (k) { return k !== ph; });
+          drawKept();
         } })]);
       }));
     }
@@ -418,14 +476,83 @@
     } else if (preset) {
       title.value = preset.title || '';
       if (preset.category) cat.value = preset.category;
+      if(preset.relist){
+        size.value=preset.size||'';course.value=preset.course_code||'';
+        year.value=preset.year_level||'';retail.value=preset.retail_php||'';
+        if(preset.program){program.value=courseList.includes(preset.program)?preset.program:'other';
+          programOther.hidden=program.value!=='other';programOther.value=preset.program;}
+      }
     }
     drawSize();
     // Each pick adds to the photos already chosen (phones often pick one at a time); each can be removed
-    var picked = [];
+    // Upload before creating a listing. Keep successful uploads across retries in this editor.
+    var picked = [], uploaded = new Map(), listingId = ex && ex.id;
+    var revision = 0, draftTimer, finished = false, dirty = false;
+    var draftStatus = h('span', { role: 'status', text: unavailable ? 'Draft storage unavailable on this device.' :
+      draft ? 'Draft restored on this device.' : 'Drafts autosave on this device.' });
+    var discard = h('button', { type: 'button', class: 'linkish', text: 'Discard draft', hidden: !draft });
+    var draftBar = h('div', { class: 'draft-bar' }, [draftStatus, discard]);
+    function saveDraft() {
+      clearTimeout(draftTimer);
+      if (!storage || finished || !dirty) return;
+      dirty = false;
+      var rev = ++revision, values = {};
+      form.querySelectorAll('[id^=s-]:not([type=file])').forEach(function (input) { values[input.id] = input.value; });
+      var paths = picked.map(function (file) {
+        var photo = uploaded.get(file);
+        return photo && photo.submitted ? photo.path : null;
+      });
+      return storage.save({ values: values, bundle: bundle.values(), files: picked, paths: paths, kind: kind, listingId: listingId }).then(function () {
+        if (rev === revision) draftStatus.textContent = 'Draft saved on this device.';
+      }, function () {
+        if (rev === revision) draftStatus.textContent = 'Draft couldn’t be saved. Keep this window open.';
+      });
+    }
+    function queueDraft() {
+      if (!storage || finished) return;
+      dirty = true;
+      discard.hidden = !!listingId;
+      clearTimeout(draftTimer);
+      draftTimer = setTimeout(saveDraft, 250);
+    }
+    discard.onclick = async function () {
+      if (listingId || send.disabled) return;
+      if (!discard.dataset.confirm) {
+        discard.dataset.confirm = 'true';
+        discard.textContent = 'Confirm discard';
+        return;
+      }
+      discard.disabled = true;
+      clearTimeout(draftTimer);
+      try {
+        await storage.clear();
+        finished = true;
+        sellSheet.close();
+        toast('Draft discarded');
+      } catch (e) { discard.disabled = false; draftStatus.textContent = 'Couldn’t discard. Try again.'; }
+    };
+    var folder = me.id + '/' + crypto.randomUUID() + '/';
+    var bucket = db.storage.from('listing-photos');
+    var previewUrls = [];
+    function releasePreviews() {
+      previewUrls.forEach(function (url) { URL.revokeObjectURL(url); });
+      previewUrls = [];
+    }
+    sellSheet.dlg.addEventListener('close', function () {
+      window.removeEventListener('pagehide', saveDraft);
+      saveDraft();
+      releasePreviews();
+      // Only discard staged files that were never submitted as photo references.
+      var unused = Array.from(uploaded.values()).filter(function (photo) { return !photo.submitted; });
+      if (unused.length) bucket.remove(unused.map(function (photo) { return photo.path; }));
+    }, { once: true });
     function drawPicked() {
+      releasePreviews();
       thumbs.replaceChildren.apply(thumbs, picked.map(function (f, i) {
-        return h('span', { class: 'kept' }, [h('img', { src: URL.createObjectURL(f), alt: '' }),
-          h('button', { type: 'button', class: 'x', 'aria-label': 'Remove this photo', text: '×', onclick: function () { picked.splice(i, 1); drawPicked(); say(note, ''); } })]);
+        var url = URL.createObjectURL(f);
+        previewUrls.push(url);
+        return h('span', { class: 'kept' }, [h('img', { src: url, alt: '' }),
+          h('button', { type: 'button', class: 'x', 'aria-label': 'Remove this photo', text: '×', onclick: function () { picked.splice(i, 1); drawPicked(); queueDraft(); say(note, ''); } })]);
       }));
     }
     photos.addEventListener('change', function () {
@@ -442,11 +569,12 @@
       else say(note, '');
     });
     var form = h('form', { noValidate: true, class: 'sheet-in', style: 'padding:0' }, [
-      seg,
+      preset?.relist?h('div',{class:'life-info',text:'Pass it on again · Check the details, choose its condition now and add your own photos.'}):null,
+      storage ? draftBar : null, seg,
       ex ? current : null, field(ex ? 'Add photos (5 in total, 5 MB each)' : 'Photos (up to 5, 5 MB each)', photos), thumbs,
       field('Title', title),
       h('div', { class: 'grid2' }, [field('Category', cat), field('Condition', cond)]),
-      priceRow, swapRow,
+      bundle.host, priceRow, swapRow,
       h('div', { class: 'grid2' }, [sizeField, field(mySchool ? 'Pickup spot at ' + campusLabel(mySchool) : 'Pickup spot', spot)]),
       field('Description', desc),
       h('p', { class: 'muted', text: 'Course tags help classmates find it' }),
@@ -454,55 +582,148 @@
       h('div', { class: 'grid2' }, [field('Course code', course), field('Year level', year)]),
       send, note
     ]);
-    form.addEventListener('submit', function (e) {
+    if (storage) {
+      if (draft) {
+        form.querySelectorAll('[id^=s-]:not([type=file])').forEach(function (input) {
+          var value = draft.values[input.id];
+          if (value == null) return;
+          if (input.tagName === 'SELECT' && value && !Array.from(input.options).some(function (o) { return o.value === value; }))
+            input.append(opt(value, value));
+          input.value = value;
+        });
+        programOther.hidden = program.value !== 'other';
+        picked = draft.files;
+        listingId = draft.listingId;
+        if (listingId) {
+          discard.hidden = true;
+          draftStatus.textContent = 'Listing created. Retry to finish linking your photos.';
+          send.textContent = 'Finish listing';
+          picked.forEach(function (file, i) {
+            var path = draft.paths[i];
+            if (path && path.startsWith(owner + '/')) uploaded.set(file, { path: path, submitted: true });
+          });
+        }
+        drawSize();
+        drawPicked();
+      }
+      form.addEventListener('input', queueDraft);
+      form.addEventListener('change', queueDraft);
+      window.addEventListener('pagehide', saveDraft);
+    }
+    bundle.update();
+    form.addEventListener('submit', async function (e) {
       e.preventDefault();
+      if (!me || me.id !== owner) return say(note, 'Reopen the editor with the original account.', true);
       var files = picked.slice();
-      var p = parseInt(price.value, 10), r = parseInt(retail.value, 10);
+      if (send.disabled) return;
+      var p = price.valueAsNumber, r = retail.valueAsNumber;
       if (!files.length && !keptPhotos.length) return say(note, 'Add at least one photo.', true);
       if (files.length + keptPhotos.length > 5) return say(note, 'Up to 5 photos in total.', true);
       if (files.some(function (f) { return f.size > MAX_PHOTO; })) return say(note, 'Each photo must be 5 MB or smaller.', true);
       if (!title.value.trim()) return say(note, 'Add a title.', true);
       if (!cat.value) return say(note, 'Choose a category.', true);
       if (!cond.value) return say(note, 'Choose the condition.', true);
-      if (kind === 'sell' && !(p > 0)) return say(note, 'Enter a price in pesos.', true);
+      if (kind === 'sell' && (price.value === '' || invalidPrice(price))) {
+        price.focus();
+        return say(note, 'Enter a price of at least ₱1 in whole pesos.', true);
+      }
+      if (kind === 'sell' && invalidPrice(retail)) {
+        retail.focus();
+        return say(note, 'Enter the original price in whole pesos, or leave it blank.', true);
+      }
       if (kind === 'swap' && !swapFor.value.trim()) return say(note, 'Say what you want in exchange.', true);
+      var components;
+      try { components = bundle.read(); } catch (err) { return say(note, err.message, true); }
       send.disabled = true;
+      if (storage && dirty) saveDraft();
       say(note, ex ? 'Saving\u2026' : 'Posting\u2026');
       var row = {
-        kind: kind, title: title.value.trim(), category: cat.value, condition: cond.value,
+        kind: kind, bundle: components, title: title.value.trim(), category: cat.value, condition: cond.value,
         price_php: kind === 'sell' ? p : 0, retail_php: kind === 'sell' && r > 0 ? r : null,
         swap_for: kind === 'swap' ? swapFor.value.trim() : null, size: (!sizeField.hidden && size.value.trim()) || null,
         pickup_spot: spot.value, description: desc.value.trim() || null,
         college: null, program: (program.value === 'other' ? programOther.value.trim() : program.value) || null,
         course_code: course.value.trim().toUpperCase() || null, year_level: year.value || null
       };
-      if (!ex) row.seller_id = me.id;
-      (ex ? db.from('listings').update(row).eq('id', ex.id).select('id').single() : db.from('listings').insert(row).select('id').single()).then(function (res) {
-        if (res.error) throw res.error;
-        var id = res.data.id, start = keptPhotos.length ? keptPhotos[keptPhotos.length - 1].position + 1 : 0;
-        if (!files.length) return null;
-        return Promise.all(files.map(function (f, i) {
-          i += start;
-          var path = me.id + '/' + id + '/' + i + '-' + Date.now() + '.' + (f.name.split('.').pop() || 'jpg').toLowerCase();
-          return db.storage.from('listing-photos').upload(path, f, { contentType: f.type }).then(function (u) {
-            if (u.error) throw u.error;
-            return { listing_id: id, path: path, position: i };
-          });
-        })).then(function (rows) { return db.from('listing_photos').insert(rows); });
-      }).then(function (res) {
-        if (res && res.error) throw res.error;
+      // A pending save owns this editor until the request settles.
+      var dlg = sellSheet.dlg;
+      function preventClose(event) { event.preventDefault(); }
+      dlg.addEventListener('cancel', preventClose);
+      dlg.inert = true;
+      try {
+        for (var file of files) {
+          if (uploaded.has(file)) continue;
+          var path = folder + crypto.randomUUID() + '.' + (file.name.split('.').pop() || 'jpg').toLowerCase();
+          var optimized = await Campus.compress(file);
+          if (optimized !== file) path = path.replace(/\.[^.]+$/, '.jpg');
+          var upload = await bucket.upload(path, optimized, { contentType: optimized.type });
+          if (upload.error) throw upload.error;
+          uploaded.set(file, { path: path });
+        }
+
+        if (!listingId) {
+          row.seller_id = me.id;
+          var created = await db.from('listings').insert(row).select('id').single();
+          if (created.error) throw created.error;
+          listingId = created.data.id;
+          if (storage) { dirty = true; discard.hidden = true; await saveDraft(); }
+        } else {
+          var updated = await db.from('listings').update(row).eq('id', listingId).select('id').single();
+          if (updated.error) throw updated.error;
+        }
+        // Read back the set on retry, including a batch whose response may have been lost.
+        var existing = await db.from('listing_photos').select('path, position').eq('listing_id', listingId);
+        if (existing.error) throw existing.error;
+        var paths = new Set(existing.data.map(function (photo) { return photo.path; }));
+        var desired = new Set(keptPhotos.map(function (photo) { return photo.path; }));
+        var start = keptPhotos.length ? keptPhotos[keptPhotos.length - 1].position + 1 : 0;
+        var additions = [];
+        files.forEach(function (file, i) {
+          var photo = uploaded.get(file);
+          desired.add(photo.path);
+          if (!paths.has(photo.path)) {
+            photo.submitted = true;
+            additions.push({ listing_id: listingId, path: photo.path, position: start + i });
+          }
+        });
+        if (additions.length) {
+          var linked = await db.from('listing_photos').insert(additions);
+          if (linked.error) throw linked.error;
+        }
+        // Never remove a previous photo until all replacements are linked.
+        var originals = (ex ? ex.listing_photos || [] : []).concat(Array.from(uploaded.values()));
+        var removed = originals.filter(function (ph) { return paths.has(ph.path) && !desired.has(ph.path); });
+        if (removed.length) {
+          var unlinked = await db.from('listing_photos').delete().eq('listing_id', listingId).in('path', removed.map(function (ph) { return ph.path; }));
+          if (unlinked.error) throw unlinked.error;
+        }
+        finished = true;
+        clearTimeout(draftTimer);
+        if (storage) await storage.clear().catch(function () { toast('Posted, but the local draft could not be cleared.'); });
         sellSheet.close();
         toast(ex ? 'Changes saved' : kind === 'free' ? 'Posted. First to claim gets it.' : 'Listing posted');
         UC.reload();
-      }).catch(function (err) {
+      } catch (err) {
         send.disabled = false;
-        say(note, "Couldn't post: " + errText(err), true);
-      });
+        if (storage) { dirty = true; await saveDraft(); }
+        say(note, (listingId && !ex ? 'Listing created. Retry here to finish saving the photos. ' : 'Couldn’t save. ') + errText(err), true);
+      } finally {
+        dlg.inert = false;
+        dlg.removeEventListener('cancel', preventClose);
+      }
     });
+    function closeChangedAccount() {
+      if (!UC.user() || UC.user().id !== owner) sellSheet.close();
+    }
+    document.addEventListener('uc:user', closeChangedAccount);
+    sellSheet.dlg.addEventListener('close', function () {
+      document.removeEventListener('uc:user', closeChangedAccount);
+    }, { once: true });
     sellSheet.open(ex ? 'Edit listing' : 'Post an item', [form]);
   }
 
   // ---------- Listing detail: reserve / claim / queue (F2, F9), swap offers (F3), meetups (F10) ----------
+  var deals = PasaDeals({ db, h, rpc, toast, peso, errText });
   var detail = sheet();
   document.addEventListener('uc:open', function (e) { if (e.detail) openDetail(e.detail); });
   function refreshDetail(id) {
@@ -537,6 +758,8 @@
     });
   }
   function openDetail(l) {
+    discovery.remember(l);
+    Campus.remember(l);
     // Count one view per listing per browser session (sellers' own views don't count)
     try {
       var seen = JSON.parse(sessionStorage.getItem('uc-viewed') || '[]');
@@ -554,33 +777,37 @@
       fact('Pickup', spotLabel(l)), fact('Course', l.course_code), fact('Year', l.year_level), fact('College', l.college),
       fact('Program', l.program)].filter(Boolean));
     var seller = h('div', { class: 'seller-card' }, [h('p', { class: 'muted', text: me ? 'Loading seller\u2026' : 'Log in to see who\u2019s selling.' })]);
-    if (me) db.from('public_profiles').select('display_name, avatar_url, school, course, year_level, verified, vouch_count').eq('id', l.seller_id).maybeSingle().then(function (r) {
+    if (me) db.from('public_profiles').select('*').eq('id', l.seller_id).maybeSingle().then(function (r) {
       var pr = r.data;
-      if (!pr) { seller.replaceChildren(); return; }
+      if (!pr || !me) { seller.replaceChildren(); return; }
       var av = h('span', { class: 'avatar sm' }, [pr.avatar_url ? h('img', { src: pr.avatar_url, alt: '' }) : initials(pr.display_name)]);
       seller.replaceChildren(av, h('div', {}, [
         h('a', { href: 'profile.html?u=' + l.seller_id, text: l.seller_id === me.id ? 'You' : pr.display_name }),
-        pr.verified ? h('span', { class: 'verified', text: '\u2713 Verified' }) : null,
-        h('small', { text: [pr.school, pr.course, pr.year_level, (pr.vouch_count || 0) + (pr.vouch_count === 1 ? ' vouch' : ' vouches')].filter(Boolean).join(' \u00B7 ') })
+        pr.verified ? PasaTrust.badge(db, pr.id) : null,
+        h('a',{class:'life-shop-link',href:'profile.html?shop=1&u='+l.seller_id,text:'Storefront →'}),
+        h('small', { text: [pr.school, pr.course, pr.year_level, pr.completed_deals == null ? null : pr.completed_deals + (pr.completed_deals === 1 ? ' completed deal' : ' completed deals'), (pr.vouch_count || 0) + (pr.vouch_count === 1 ? ' vouch' : ' vouches')].filter(Boolean).join(' \u00B7 ') })
       ]));
     });
     var steps = me ? h('ol', { class: 'steps-bar', 'aria-label': 'Where this deal is' }) : null;
     if (steps) drawSteps(l, steps);
     var actions = h('div', { class: 'box' }, [h('p', { class: 'muted', text: 'Loading…' })]);
-    var statusBadge = h('span', { class: 'status-badge' + (l.status === 'reserved' ? '' : ' ok'), text: l.status === 'reserved' ? 'Reserved' : 'Available' });
+    var statusBadge = h('span', { class: 'status-badge' + (l.status === 'reserved' ? '' : ' ok'), text: ({active:'Available',reserved:'Reserved',sold:'Sold',removed:'Removed'})[l.status] || 'Unavailable' });
     if (l.status === 'reserved') db.rpc('queue_count', { p_listing: l.id }).then(function (r) {
       if (!r.error && r.data > 0) statusBadge.textContent = 'Reserved \u00B7 ' + r.data + (r.data === 1 ? ' person' : ' people') + ' in line';
     });
     detail.open(l.title, [
       gallery,
-      h('div', { class: 'price-row' }, [h('div', { class: 'bigprice', text: priceTxt }), statusBadge, me && l.seller_id !== me.id ? saveHeart(l) : null]),
+      h('div', { class: 'price-row' }, [h('div', { class: 'bigprice', text: priceTxt }), statusBadge, discovery.share(l), me && l.seller_id !== me.id ? saveHeart(l) : null]),
       l.kind === 'swap' && l.swap_for ? h('p', { text: 'Wants in exchange: ' + l.swap_for }) : null,
+      Semester.contents(l),
       facts,
       seller,
       l.description ? h('p', { class: 'muted', text: l.description }) : null,
       steps,
-      actions
+      actions,
+      discovery.similar(l)
     ].filter(Boolean));
+    detail.dlg.scrollTop = 0;
     renderActions(l, actions);
   }
 
@@ -588,7 +815,8 @@
     var on = !!(UC.saved && UC.saved[l.id]);
     var b = h('button', { class: 'round heart sheet-heart', type: 'button', 'aria-pressed': on ? 'true' : 'false', 'aria-label': 'Save ' + l.title });
     b.appendChild(svgIcon('M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'));
-    b.addEventListener('click', function () { b.disabled = true; toggleSave(l, b).catch(function (e) { b.disabled = false; toast(errText(e)); }); });
+    b.dataset.id = l.id;
+    b.addEventListener('click', function () { UC.toggleSave(l.id); });
     return b;
   }
   function renderActions(l, box) {
@@ -597,6 +825,11 @@
     function fail(e) { say(note, errText(e), true); }
     function btn(text, fn, ghost) {
       return h('button', { class: 'pill' + (ghost ? ' ghost' : ''), type: 'button', text: text, onclick: function () { var b = this; b.disabled = true; Promise.resolve().then(function () { return fn(b); }).catch(function (e) { b.disabled = false; fail(e); }); } });
+    }
+    if (!['active','reserved'].includes(l.status)) {
+      box.replaceChildren(h('p', { text: 'This listing is no longer available.' }));
+      if (me) box.append(h('a', { class:'linkish', href:'profile.html#history', text:'History & receipts' }));
+      return;
     }
     if (!me) {
       box.replaceChildren(h('p', { text: 'Log in to reserve, swap or message the seller. Reserving holds it for you; anyone after you joins a queue. You pay the seller directly at the handover.' }), btn('Log in', function () { UC.openLogin(); }));
@@ -610,14 +843,16 @@
       var stSel = h('select', { id: 'd-status', 'aria-label': 'Listing status' }, [opt('active', 'Available'), opt('reserved', 'Reserved'), opt('sold', 'Sold')]);
       stSel.value = l.status;
       stSel.addEventListener('change', function () {
-        var v = stSel.value;
+        var v = stSel.value, releasing = v === 'active' && l.status === 'reserved';
         if (v === 'sold' && !stSel.dataset.armed) { stSel.dataset.armed = '1'; stSel.value = l.status; say(note, 'Choose Sold again to confirm. Everyone in line will be told it\u2019s gone.'); return; }
-        rpc('set_listing_status', { p_listing: l.id, p_status: v }).then(function () { done(v === 'sold' ? 'Marked as sold' : v === 'active' ? 'Marked as available' : 'Marked as reserved'); })
+        var update = releasing ? deals.releaseReservation(l) : rpc('set_listing_status', { p_listing: l.id, p_status: v });
+        update.then(function () { done(releasing ? 'Reservation released' : v === 'sold' ? 'Marked as sold' : v === 'active' ? 'Marked as available' : 'Marked as reserved'); })
           .catch(function (e) { stSel.value = l.status; fail(e); });
       });
       kids.push(h('div', { class: 'owner-row' }, [field('Status', stSel),
         btn('Edit', function () { detail.close(); openSell(l); }, true),
         btn('Renew', function () { return rpc('renew_listing', { p_listing: l.id }).then(function () { done('Renewed: it\u2019s back at the top of Newest'); }); }, true)]));
+      if (l.status === 'active') kids.push(deals.checkListing(l, done));
       var line = h('div', { class: 'box' }, [h('h3', { text: 'People in line' }), h('p', { class: 'muted', text: 'Loading\u2026' })]);
       kids.push(line);
       db.from('queue_entries').select('user_id, created_at').eq('listing_id', l.id).order('created_at').then(function (r) {
@@ -631,16 +866,17 @@
           kids2.push(q.length ? h('ol', { class: 'p-queue' }, q.map(function (x) { return h('li', { text: nm[x.user_id] || 'A student' }); }))
                               : h('p', { class: 'muted', text: 'Nobody in line yet.' }));
           if (l.status === 'reserved' && l.reserved_by) {
-            kids2.push(btn(q.length ? 'Move to next in line' : 'Release reservation', function () {
-              return rpc('release_reservation', { p_listing: l.id }).then(function () { done(q.length ? 'Offered to the next person in line' : 'Reservation released'); });
+            kids2.push(btn('Release reservation', function () {
+              return deals.releaseReservation(l).then(function () { done('Reservation released'); });
             }, true));
           }
           line.replaceChildren.apply(line, kids2);
         });
       });
       var offersBox = h('div', { class: 'box' }, [h('h3', { text: 'Offers' }), h('p', { class: 'muted', text: 'Loading…' })]);
+      offersBox.classList.add('seller-offers');
       kids.push(offersBox);
-      loadOffers(l, offersBox, done, fail);
+      loadOffers(l, offersBox, done);
       var armed = false;
       kids.push(btn('Remove listing', function (b) {
         if (!armed) { armed = true; b.textContent = 'Tap again to remove'; b.disabled = false; return; }
@@ -670,9 +906,9 @@
       }
       if (mineReserved) {
         kids.push(h('h3', { text: l.kind === 'free' ? 'You claimed this' : 'Reserved for you' }));
-        kids.push(btn('Back out', function () { return rpc('release_reservation', { p_listing: l.id }).then(function () { done('You backed out. The next person is notified.'); }); }, true));
+        kids.push(btn('Back out', function () { return deals.releaseReservation(l).then(function () { done('Reservation released'); }); }, true));
       } else if (l.kind === 'swap' && l.status === 'active') {
-        kids.push(swapForm(l, done, fail));
+        kids.push(deals.buyerOffers(l, me, done, function () { return swapForm(l, done, fail); }));
       } else {
         var slot = h('div', { class: 'box', style: 'padding:0;border:0;background:none' }, [h('p', { class: 'muted', text: 'Checking the queue…' })]);
         kids.push(slot);
@@ -693,10 +929,12 @@
         }).catch(fail);
       }
     }
+    if (!mine && l.status === 'active' && l.kind === 'sell') kids.push(deals.buyerOffers(l, me, done));
     if (!mine) kids.push(btn('Message seller', function () { return openChat(l); }, true));
     if (l.status === 'reserved' && (mine || mineReserved)) {
       var meet = h('div', { class: 'box' }, [h('h3', { text: 'Campus meetup' }), h('p', { class: 'muted', text: 'Loading…' })]);
-      kids.push(meet);
+      meet.classList.add('campus-meetup');
+      kids.push(deals.holdPanel(l, function () { refreshDetail(l.id); }), meet);
       loadMeetup(l, meet, mine, done, fail);
     }
     if (!mine) kids.push(h('button', { class: 'linkish', type: 'button', text: 'Report this listing or seller', onclick: function () { openReport(l); } }));
@@ -713,54 +951,14 @@
     el.classList.add('show', 'has-act');
     t = setTimeout(function () { el.classList.remove('show', 'has-act'); commit(); }, ms);
   }
-  function toggleSave(l, b) {
-    var on = !(UC.saved && UC.saved[l.id]);
-    var q = on ? db.from('saves').insert({ user_id: me.id, listing_id: l.id })
-               : db.from('saves').delete().eq('user_id', me.id).eq('listing_id', l.id);
-    return q.then(function (r) {
-      if (r.error && r.error.code !== '23505') throw r.error;
-      UC.saved = UC.saved || {};
-      if (on) UC.saved[l.id] = 1; else delete UC.saved[l.id];
-      var hb = document.querySelector('#grid .card[data-id="' + l.id + '"] .heart');
-      if (hb) hb.setAttribute('aria-pressed', on ? 'true' : 'false');
-      if (b.classList.contains('heart')) b.setAttribute('aria-pressed', on ? 'true' : 'false'); else b.textContent = on ? 'Saved ♥' : 'Save item';
-      b.disabled = false;
-      toast(on ? 'Saved. Find it under the Saved filter.' : 'Removed from Saved');
-    });
-  }
-
   // ---------- Safety: report a listing or seller, optionally block ----------
-  var reportSheet = sheet();
-  var REASONS = ['Prohibited or unsafe item', 'Scam or misleading', 'Spam or wrong category', 'Offensive content', 'Harassment', 'Other'];
   function openReport(l) {
-    var what = h('select', { id: 'r-what' }, [opt('listing', 'This listing'), opt('user', 'The seller')]);
-    var reason = h('select', { id: 'r-reason' }, [opt('', 'Choose a reason…')].concat(REASONS.map(function (r) { return opt(r, r); })));
-    var details = h('textarea', { id: 'r-details', maxLength: 600, placeholder: 'What happened? (optional)' });
-    var block = h('input', { id: 'r-block', type: 'checkbox' });
-    var note = noteEl();
-    var send = h('button', { class: 'pill', type: 'button', text: 'Send report', onclick: function () {
-      if (!reason.value) return say(note, 'Choose a reason.', true);
-      send.disabled = true;
-      db.from('reports').insert({ listing_id: what.value === 'listing' ? l.id : null, reported_user_id: l.seller_id,
-                                  reason: reason.value, details: details.value.trim() || null })
-        .then(function (r) {
-          if (r.error) throw r.error;
-          return block.checked ? db.from('blocks').insert({ blocked_id: l.seller_id }) : null;
-        })
-        .then(function (r) {
-          if (r && r.error && r.error.code !== '23505') throw r.error;
-          reportSheet.close();
-          if (block.checked) { UC.blocked[l.seller_id] = 1; if (UC.refilter) UC.refilter(); detail.close(); }
-          toast(block.checked ? 'Report sent. You won’t see this seller’s listings or messages.' : 'Report sent. Thanks for keeping PasaU safe.');
-        })
-        .catch(function (e) { send.disabled = false; say(note, errText(e), true); });
+    PasaTrust.report(db, { listing: l, blocked: function () {
+      UC.blocked[l.seller_id] = 1;
+      document.dispatchEvent(new Event('uc:blocks'));
+      if (UC.refilter) UC.refilter();
+      detail.close();
     } });
-    reportSheet.open('Report', [
-      h('p', { class: 'muted', text: 'Reports go to the PasaU team. The seller isn’t told who reported them.' }),
-      field('What are you reporting?', what), field('Reason', reason), field('Details', details),
-      h('label', { class: 'check', htmlFor: 'r-block' }, [block, h('span', { text: 'Also block this seller (hide their listings and stop messages)' })]),
-      send, note
-    ]);
   }
 
   function swapForm(l, done, fail) {
@@ -769,11 +967,9 @@
     var send = h('button', { class: 'pill', type: 'button', text: 'Send swap offer', onclick: function () {
       if (!pick.value) return fail({ message: 'Choose one of your listings to offer.' });
       send.disabled = true;
-      db.from('offers').insert({ listing_id: l.id, buyer_id: me.id, offered_listing_id: Number(pick.value) }).then(function (r) {
-        send.disabled = false;
-        if (r.error) return fail(r.error);
-        done('Swap offer sent');
-      });
+      rpc('negotiate', { p_action: 'send', p_listing: l.id, p_swap: Number(pick.value) })
+        .then(function () { done('Swap offer sent'); })
+        .catch(function (e) { send.disabled = false; fail(e); });
     } });
     wrap.append(send);
     db.from('listings').select('id, title').eq('seller_id', me.id).eq('status', 'active').neq('id', l.id).then(function (r) {
@@ -784,23 +980,15 @@
     return wrap;
   }
 
-  function loadOffers(l, box, done, fail) {
-    db.from('offers').select('id, buyer_id, amount_php, status, created_at, offered:listings!offers_offered_listing_id_fkey(id, title)')
+  function loadOffers(l, box, done) {
+    db.from('offers').select('id, buyer_id, amount_php, counter_php, status, created_at, offered:listings!offers_offered_listing_id_fkey(id, title)')
       .eq('listing_id', l.id).order('created_at').then(function (r) {
         if (r.error) return box.replaceChildren(h('h3', { text: 'Offers' }), h('p', { class: 'muted', text: errText(r.error) }));
         var rows = r.data || [];
         if (!rows.length) return box.replaceChildren(h('h3', { text: 'Offers' }), h('p', { class: 'muted', text: 'No offers yet.' }));
-        box.replaceChildren.apply(box, [h('h3', { text: 'Offers' })].concat(rows.map(function (o) {
-          var what = o.offered ? 'Swap for: ' + o.offered.title : peso(o.amount_php);
-          var row = h('div', { class: 'offer-row' }, [h('span', { text: what + ' · ' + o.status })]);
-          if (o.status === 'pending' && l.status === 'active') {
-            row.append(h('button', { class: 'pill', type: 'button', text: 'Accept', onclick: function () {
-              this.disabled = true;
-              rpc('accept_offer', { p_offer: o.id }).then(function () { done('Offer accepted. Arrange a meetup.'); }).catch(fail);
-            } }));
-          }
-          return row;
-        })));
+        var lines = rows.map(function (o) { return deals.offerRow(l, o, true, done); });
+        box.replaceChildren(h('h3', { text: 'Offers' }), ...lines);
+        deals.labelBuyers(rows, lines);
       });
   }
 
@@ -819,31 +1007,38 @@
     return { iso: t.toISOString() };
   }
   UC.meetupTime = meetupTime;
+  var focusPickup;
   function loadMeetup(l, box, isSeller, done, fail) {
     db.from('meetups').select('*').eq('listing_id', l.id).in('status', ['proposed', 'accepted']).order('created_at', { ascending: false }).limit(1)
       .then(function (r) {
         var m = r.data && r.data[0];
         var head = h('h3', { text: 'Campus meetup' });
         var spot = h('select', { id: 'm-spot' }, options(spotsFor(l.school)));
+        UC_REVIEW_SPOTS(db, spot, l.school);
         var at = h('input', { id: 'm-at', type: 'datetime-local', min: localStamp(0), max: localStamp(365) });
         var proposeBtn = h('button', { class: 'pill', type: 'button', text: m ? 'Suggest another time' : 'Propose meetup', onclick: function () {
-          var when = meetupTime(at.value);
+          var times=slotValues().map(meetupTime);
+          var when=times.find(t=>t.error)||times[0];
           if (when.error) return fail({ message: when.error });
           this.disabled = true;
           var b = this;
-          rpc('propose_meetup', { p_listing: l.id, p_spot: spot.value, p_at: when.iso })
-            .then(function () { done('Meetup proposed. It’s in your chat too.'); }).catch(function (e) { b.disabled = false; fail(e); });
+          (times.length===1&&!m ? rpc('propose_meetup',{p_listing:l.id,p_spot:spot.value,p_at:when.iso}) :
+            rpc('meetup_options',{p_action:'suggest',p_listing:l.id,p_expected:m?.id||null,p_key:m?.choice_key||null,p_spot:spot.value,p_times:times.map(t=>t.iso)}))
+            .then(function () { focusPickup=l.id;done(m?.status==='accepted'?'Change sent. Your current appointment is still confirmed.':'Meetup proposed. It’s in your chat too.'); }).catch(function (e) { b.disabled = false; fail(e); });
         } });
         var form = h('div', { class: 'grid2' }, [field('Pickup spot', spot), field('Date and time', at)]);
+        var slotValues=Lifecycle.slots(form,at);
         if (!m) return box.replaceChildren(head, form, proposeBtn);
         var info = h('p', { text: m.spot + ' · ' + when(m.meet_at) + ' · ' + (m.status === 'accepted' ? 'Confirmed by both' : 'Waiting for a reply') });
         var kids = [head, info];
-        if (m.status === 'proposed' && m.proposed_by !== me.id) {
+        if(m.choice_key)kids.push(Lifecycle.choices(m,me.id,rpc,function(msg){focusPickup=l.id;done(msg)},fail));
+        if (!m.choice_key && m.status === 'proposed' && m.proposed_by !== me.id) {
           kids.push(h('button', { class: 'pill', type: 'button', text: 'Accept meetup', onclick: function () {
             this.disabled = true;
             rpc('accept_meetup', { p_meetup: m.id }).then(function () { done('Meetup confirmed'); }).catch(fail);
           } }));
         }
+        if (m.status === 'accepted') kids.push(deals.meetupTools(m, l.title));
         if (m.status === 'accepted' && !isSeller) {
           var codeEl = h('div', { class: 'code', text: '······' });
           kids.push(h('p', { class: 'muted', text: 'Check the item first, then read this code to the seller. No code, no sale.' }), codeEl);
@@ -859,25 +1054,32 @@
           } }));
         }
         var other = h('details', {}, [h('summary', { text: 'Suggest another time or place' }), form, proposeBtn]);
+        if(params.get('focus')==='times'&&!m.choice_key)other.open=true;
         kids.push(other, h('button', { class: 'linkish', type: 'button', text: 'Cancel this meetup', onclick: function () {
           this.disabled = true;
           rpc('cancel_meetup', { p_meetup: m.id }).then(function () { done('Meetup cancelled'); }).catch(fail);
         } }));
         box.replaceChildren.apply(box, kids);
+        if(focusPickup===l.id){
+          focusPickup=null;
+          requestAnimationFrame(function(){(box.querySelector('.life-choices')||box).scrollIntoView({block:'center'})});
+        }
       });
   }
 
   // ---------- Looking For lives on PasaMatch (unimatch.html); the home page previews the newest posts ----------
   var wantedList = document.getElementById('wanted-list');
+  if (window.PASAU_LOCKED) document.getElementById('wanted-intro').textContent = 'Browse existing requests. New Looking For posts are paused.';
   function renderWanted() {
     if (!wantedList || !db) return;
-    db.from('wanted_posts').select('id, title, category, school, max_price_php, user_id, created_at').order('created_at', { ascending: false }).limit(12).then(function (r) {
+    db.from('wanted_posts').select('id, title, category, school, max_price_php, user_id, created_at').eq('fulfilled', false).order('created_at', { ascending: false }).limit(12).then(function (r) {
       var rows = r.data || [], focus = campusSchool() || (profile && schoolOf(profile.school));
       function here(w) { var sc = schoolOf(w.school); return focus && sc && sc.code === focus.code ? 1 : 0; }
+      if (UC.onlyCampus) rows = rows.filter(function (w) { return !w.school || here(w); });
       if (focus) rows.sort(function (a, b) { return here(b) - here(a); });
       rows = rows.slice(0, 3);
       if (r.error || !rows.length) {
-        wantedList.replaceChildren(h('li', { class: 'wl-empty', text: r.error ? 'Looking For posts are not set up yet.' : 'No Looking For posts yet. Be the first on PasaMatch.' }));
+        wantedList.replaceChildren(h('li', { class: 'wl-empty', text: r.error ? 'Looking For posts are not set up yet.' : 'No requests here yet.' }));
         return;
       }
       wantedList.replaceChildren.apply(wantedList, rows.map(function (w) {
@@ -896,8 +1098,10 @@
   var noteSheet = sheet();
   bellBtn.addEventListener('click', need(function () {
     var list = h('ul', { class: 'notes' }, [h('li', { text: 'Loading…' })]);
-    noteSheet.open('Notifications', [list]);
+    var settings = h('a', { href: 'profile.html#settings', class: 'linkish', text: 'Manage notification settings' });
+    noteSheet.open('Notifications', [list, settings]);
     db.from('notifications').select('*').order('created_at', { ascending: false }).limit(40).then(function (r) {
+      if (r.error) { list.replaceChildren(h('li', { text: 'Couldn’t load notifications. Try again.' })); return; }
       var rows = r.data || [];
       if (!rows.length) { list.replaceChildren(h('li', { text: 'Nothing yet.' })); return; }
       list.replaceChildren.apply(list, rows.map(function (n) {
@@ -907,6 +1111,13 @@
           if (/^(New message|Meetup|Handover|Your meetup)/.test(n.body)) { location.href = 'messages.html'; return; }
           var l = n.listing_id && UC.listings[n.listing_id];
           if (l) { noteSheet.close(); openDetail(l); }
+          else if (n.listing_id) {
+            fetchListing(n.listing_id).then(function (item) {
+              if (item && ['active', 'reserved'].includes(item.status) && !UC.blocked[item.seller_id]) {
+                noteSheet.close(); openDetail(item);
+              } else toast('That listing is no longer available.');
+            });
+          }
           else if (n.wanted_id) location.href = 'unimatch.html?post=' + n.wanted_id;
         } }, [h('span', { text: n.body }), h('small', { text: when(n.created_at) })]);
       }));
@@ -937,6 +1148,10 @@
     var who = r.data.session && r.data.session.user;
     if (params.get('login') && !who) UC.openLogin();
     // ?sell=1 can carry a title and category, e.g. from PasaMatch's "List it now"
+    if(params.get('relist')){
+      if(!who){UC.openLogin();return}
+      me=who;Lifecycle.relist(db,params.get('relist'),who).then(p=>openSell(null,p)).catch(e=>toast(e.message));return;
+    }
     if (params.get('sell')) { if (who) { me = who; openSell(null, params.get('title') ? { title: params.get('title'), category: params.get('cat') } : null); } else UC.openLogin(); }
     if (params.get('wanted')) { location.replace('unimatch.html?post=' + encodeURIComponent(params.get('wanted'))); return; }
     var id = params.get('edit') || params.get('open');
@@ -944,7 +1159,14 @@
     var go = function () {
       fetchListing(id).then(function (l) {
         if (!l) return toast('That listing isn\u2019t available any more.');
-        if (params.get('edit') && who && l.seller_id === who.id) { me = who; openSell(l); } else openDetail(l);
+        if (params.get('edit') && who && l.seller_id === who.id) { me = who; openSell(l); } else {
+          openDetail(l);
+          var selector = {times: '.campus-meetup #m-at', meetup: '.campus-meetup', offers: '.seller-offers, .buyer-offers'}[params.get('focus')];
+          if (typeof selector === 'string') requestAnimationFrame(function () {
+            var block = detail.dlg.querySelector(selector);
+            if (block) block.scrollIntoView({block:'center'});
+          });
+        }
       });
     };
     var whenListed = function () {

@@ -19,7 +19,11 @@
     var explore = /[?&]explore\b/.test(location.search);
     sessionStorage.setItem('pasau-demo-as', explore ? 'student' : 'visitor');
     sessionStorage.setItem('pasau-demo-tour', explore ? '' : 'h:0');
-    location.replace('index.html');
+    var id = new URLSearchParams(location.search).get('open');
+    var seller = new URLSearchParams(location.search).get('store');
+    if(explore && /^#kit=[a-zA-Z0-9_-]{1,12000}$/.test(location.hash))location.replace('profile.html'+location.hash);
+    else if(explore && seller && /^[a-f0-9-]{36}$/i.test(seller))location.replace('profile.html?shop=1&u='+seller+'#listings');
+    else location.replace('index.html' + (explore && /^\d+$/.test(id) ? '?open=' + id : ''));
   } catch (e) {}
 </script>
 </head>

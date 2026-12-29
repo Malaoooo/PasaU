@@ -156,6 +156,7 @@
       var kids = res[0] || [], alerts = res[1] || [];
       var parts = kids.length ? kids.map(studentCard) : [panel(null, [UI.empty('No students linked yet.', 'Ask your student to open Profile > Family on PasaU and send you an invite code.')])];
       parts.push(panel('Alerts', [alertList(alerts)]), panel('Add another student', [addStudent()]));
+      parts.push(panel(null, [PasaTrust.account(db, me)]));
       body.replaceChildren.apply(body, parts);
       var unread = alerts.filter(function (a) { return !a.read; }).map(function (a) { return a.id; });
       if (unread.length) db.from('guardian_alerts').update({ read: true }).in('id', unread).then(function () {});

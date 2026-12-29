@@ -58,7 +58,7 @@
   }
   function photoOf(c) {
     var p = c.listings && (c.listings.listing_photos || []).slice().sort(function (a, b) { return a.position - b.position; })[0];
-    return p ? db.storage.from('listing-photos').getPublicUrl(p.path).data.publicUrl : 'logos/mark-small.svg';
+    return p ? window.UCListingPhoto(db, p.path) : 'logos/mark-small.svg';
   }
 
   // ---------- conversation list ----------
@@ -67,7 +67,9 @@
   function loadConvos() {
     return db.from('conversations').select(SELECT).order('created_at', { ascending: false }).then(function (r) {
       if (r.error) { listEl.replaceChildren(h('li', { class: 'muted', text: errText(r.error) })); return; }
-      convos = r.data || [];
+      // Keep draft text and in-flight sends attached to their conversation across refreshes.
+      var previous = new Map(convos.map(function (c) { return [c.id, c]; }));
+      convos = (r.data || []).map(function (c) { return Object.assign(previous.get(c.id) || {}, c); });
       if (!convos.length) { listEl.replaceChildren(h('li', { class: 'muted', text: 'No conversations yet. Open a listing in the shop and tap Message seller.' })); return; }
       var ids = convos.map(function (c) { return c.id; });
       var people = convos.map(otherId).filter(function (v, i, a) { return a.indexOf(v) === i; });
@@ -95,7 +97,6 @@
     listEl.replaceChildren.apply(listEl, convos.map(function (c) {
       var preview = c.last ? (c.last.body || 'Photo') : 'No messages yet', st = statusOf(c);
       return h('li', {}, [h('button', { type: 'button', class: 'convo' + (current && current.id === c.id ? ' active' : '') + (c.unread ? ' unread' : ''), 'aria-current': current && current.id === c.id ? 'true' : null,
-        'aria-label': (c.listings ? c.listings.title : 'Listing') + ', ' + otherName(c) + (c.unread ? ', ' + c.unread + ' unread' : ''),
         onclick: function () { openConvo(c.id, true); } }, [
         h('img', { src: photoOf(c), alt: '', width: 48, height: 48 }),
         h('span', { class: 'convo-txt' }, [
@@ -127,7 +128,8 @@
     markRead(c);
     thread = h('div', { class: 'thread' });
     note = h('p', { class: 'note', 'aria-live': 'polite' });
-    var text = h('input', { id: 'chat-text', type: 'text', maxLength: 1000, placeholder: 'Write a message', autocomplete: 'off' });
+    var text = h('input', { id: 'chat-text', 'aria-label': 'Message', value: c.draft || '', type: 'text', maxLength: 1000, placeholder: 'Write a message', autocomplete: 'off' });
+    text.addEventListener('input', function () { c.draft = text.value; });
     var file = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', hidden: true });
     var meetBox = h('div', { class: 'meet-form', hidden: true });
     var canMeet = l.status === 'reserved' && l.reserved_by === c.buyer_id;
@@ -155,13 +157,20 @@
       h('form', { class: 'composer', onsubmit: function (e) {
         e.preventDefault();
         var v = text.value.trim();
-        if (!v) return;
-        text.value = '';
-        send({ body: v });
+        if (!v || c.sending) return;
+        var submitted = c.draft = text.value;
+        pane.querySelector('.composer [type=submit]').disabled = c.sending = true;
+        send({ body: v }, c).then(function (ok) {
+          c.sending = false;
+          if (ok && c.draft === submitted) c.draft = '';
+          if (current !== c) return;
+          pane.querySelector('.composer [type=submit]').disabled = false;
+          pane.querySelector('#chat-text').value = c.draft;
+        });
       } }, [
         h('button', { class: 'round', type: 'button', 'aria-label': 'Send a photo', onclick: function () { file.click(); } }, [icon('M4 7h3l2-2h6l2 2h3v12H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z')]),
         text,
-        h('button', { class: 'round solid', type: 'submit', 'aria-label': 'Send' }, [icon('M4 12l16-8-6 16-2-7z')]),
+        h('button', { class: 'round solid', type: 'submit', disabled: !!c.sending, 'aria-label': 'Send' }, [icon('M4 12l16-8-6 16-2-7z')]),
         file
       ]),
       note
@@ -170,6 +179,7 @@
     if (canMeet) {
       var campusSpots = window.UC_SPOTS_FOR ? window.UC_SPOTS_FOR(l.school) : SPOTS;  // the listing's campus spots (universities.js)
       var spot = h('select', { id: 'm-spot', 'aria-label': 'Pickup spot' }, campusSpots.map(function (s) { return h('option', { value: s, text: s }); }));
+      UC_REVIEW_SPOTS(db, spot, l.school);
       function stamp(days) { var d = new Date(Date.now() + days * 864e5); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
       var at = h('input', { id: 'm-at', type: 'datetime-local', 'aria-label': 'Date and time', min: stamp(0), max: stamp(365) });
       meetBox.append(spot, at, h('button', { class: 'pill small', type: 'button', text: 'Send suggestion', onclick: function () {
@@ -179,7 +189,12 @@
         if (msg) { note.textContent = msg; note.classList.add('err'); return; }
         var b = this;
         b.disabled = true;
-        rpc('propose_meetup', { p_listing: c.listing_id, p_spot: spot.value, p_at: t.toISOString() })
+        db.from('meetups').select('id,choice_key').eq('listing_id',c.listing_id).in('status',['accepted','proposed']).order('id',{ascending:false}).limit(1)
+          .then(function(result){
+            if(result.error)throw result.error;
+            var m=result.data[0];
+            return rpc('meetup_options',{p_action:'suggest',p_listing:c.listing_id,p_expected:m?.id||null,p_key:m?.choice_key||null,p_spot:spot.value,p_times:[t.toISOString()]});
+          })
           .then(function () { meetBox.hidden = true; b.disabled = false; note.textContent = ''; })
           .catch(function (e) { b.disabled = false; note.textContent = errText(e); note.classList.add('err'); });
       } }));
@@ -195,7 +210,7 @@
       var path = c.id + '/' + Date.now() + '.' + (f.name.split('.').pop() || 'jpg').toLowerCase();
       db.storage.from('chat-photos').upload(path, f, { contentType: f.type }).then(function (u) {
         if (u.error) { note.textContent = "Couldn't send the photo: " + errText(u.error); note.classList.add('err'); return; }
-        send({ photo_path: path });
+        send({ photo_path: path }, c);
       });
     });
 
@@ -211,16 +226,27 @@
     renderList();
   }
 
-  function send(row) {
-    if (!current) return;
-    row.conversation_id = current.id;
-    note.textContent = '';
-    note.classList.remove('err');
-    return db.from('messages').insert(row).select().single().then(function (r) {
-      if (r.error) { note.textContent = errText(r.error); note.classList.add('err'); return; }
+  async function send(row, conversation) {
+    var target = conversation || current;
+    if (!target) return false;
+    row.conversation_id = target.id;
+    if (target === current) {
+      note.textContent = '';
+      note.classList.remove('err');
+    }
+    try {
+      var r = await db.from('messages').insert(row).select().single();
+      if (r.error) throw r.error;
       add(r.data);
       bumpPreview(r.data);
-    });
+      return true;
+    } catch (error) {
+      if (target === current) {
+        note.textContent = 'Couldn’t send. ' + errText(error) + ' Try again.';
+        note.classList.add('err');
+      }
+      return false;
+    }
   }
 
   function add(m) {
@@ -264,7 +290,8 @@
           rpc('cancel_meetup', { p_meetup: id }).catch(function (e) { toast(errText(e)); refreshMeetup(id); });
         } }));
         if (m.status === 'done') kids.push(h('small', { text: 'Handover complete' }));
-        if (m.status === 'proposed') {
+        if(m.choice_key)kids.push(h('a',{class:'pill light small',href:'index.html?open='+m.listing_id+'&focus=meetup',text:'Review pickup options'}));
+        if (!m.choice_key && m.status === 'proposed') {
           if (m.proposed_by === me.id) kids.push(h('small', { text: 'Waiting for a reply' }));
           else kids.push(h('button', { class: 'pill small', type: 'button', text: 'Accept this time', onclick: function () {
             this.disabled = true;

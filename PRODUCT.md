@@ -34,23 +34,28 @@ Campus-bound, course-aware and handover-verified, unlike a general classifieds s
 - Entered in a Philippine startup competition; live demos to judges are a real use of the product.
 - Launching at all eight schools at once, as one shared market that can be filtered by school.
 - Money changes hands in person. PasaU handles no payments.
-- Pickup spots are currently one generic list for every campus (Library lobby, Guard house, Gym lobby, Student center, Canteen). They are not approved by any school, and no school partnership is confirmed.
+- Campuses start with generic pickup suggestions. Administrators can publish checked public locations for each campus after recording how they validated them. School approval and partnerships remain unconfirmed.
 - The academic calendar (enrollment, semester start and end) drives supply and demand.
 
 ## Capabilities and Constraints
 
 - **Stack:** static HTML, CSS and vanilla JavaScript on Vercel (no build step), with Supabase for Postgres with row-level security, email and password accounts, Realtime, Storage and pg_cron. supabase-js is loaded from a CDN.
 - **Built:**
-  - catalog with search, category chips and filters;
+  - catalog with campus and course filters, exact edition, size or model, saved searches and price-drop alerts
+  - student-made starter kits, private semester budgets and automatic progress on uniquely matched reservations
+  - storefronts for signed-in students, confirmed handover summaries and fresh listings based on receipts
+  - campus request counts and historical sale ranges when enough single-item sales exist
   - sell, swap and free listings with up to 5 photos;
   - reserve, waiting line and swap offers;
-  - chat with meetup suggestions, the handover code and reminders;
+  - chat, pickup choices, rescheduling by agreement, a handover code and optional reminders
   - Looking For with matching;
   - profile with history, vouches and settings;
-  - notifications, reports, blocks and an admin dashboard;
+  - notifications, blocking and admin review of private reports with optional evidence
+  - school verification and seller response and completion statistics once enough activity exists
+  - account data export and deletion for students and guardians
   - accessibility settings panel.
-- Prices are in Philippine pesos (₱). The interface is in English.
-- **Undecided:** verification by school email, pickup spots per campus, a Filipino language option, account deletion and data export. Payments are out of scope by design.
+- Prices are in Philippine pesos (₱). English is the default. Students can select Filipino for the main screens and controls.
+- Payments are out of scope by design.
 
 ## Brand Commitments
 
@@ -67,6 +72,7 @@ Campus-bound, course-aware and handover-verified, unlike a general classifieds s
 - Product map with speaker notes: https://claude.ai/artifact/QdgsYgTncjFeHwtNyWi61J
 - No real users, testimonials, transaction numbers or school endorsements yet. The current listings are test data ("test offer", school "Your University"). Never invent traction, user counts, testimonials, prices or school approval.
 - The course lists per school in `universities.js` are unverified starter lists.
+- Course kits are editable examples. Students should check the actual requirements for their class. Shared kits contain a snapshot of the program, year, items, course codes and budgets. Personal progress stays private.
 
 ## Product Principles
 
@@ -80,4 +86,4 @@ Campus-bound, course-aware and handover-verified, unlike a general classifieds s
 
 - Target WCAG AA contrast in both light and dark themes. Respect reduced motion, and keep every action reachable by keyboard.
 - Keep the existing accessibility panel: text size, contrast, colour theme, motion, easy-to-read font, keyboard shortcuts.
-- Plain English for a bilingual (English and Filipino) student audience.
+- Use plain English and Filipino for student-facing controls. Preserve the language of student posts and messages.

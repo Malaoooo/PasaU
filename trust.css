@@ -1,0 +1,61 @@
+/* Safety, verification and case review share the marketplace theme. */
+.trust-stack, .trust-case, .trust-field { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; min-width:0; overflow-wrap:anywhere; }
+.trust-stack :is(p,h2,h3), .seller-record p {margin:0}
+.trust-stack h2, .trust-dialog h2 {font-size:clamp(22px, 4vw, 28px); padding:0; line-height:1.15}
+.trust-stack h3, .trust-case h3 {font-size:19px;}
+.trust-hint, .trust-note {font-size:14px; line-height:1.5; color:var(--muted); font-weight:500}
+.trust-note {color:var(--ink);font-weight:700}
+.trust-note:empty, .trust-row:empty, .seller-record:empty {display:none}
+.trust-row {display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; font-size:14px; min-width:0}
+.trust-row .pill {width:auto; min-height:40px;}
+.trust-row .linkish,.trust-stack .linkish {font-size:14px;justify-self:start;min-height:32px;display:inline-flex;align-items:center}
+.trust-row [aria-pressed=true] {background:var(--pill);color:var(--pill-fg)}
+.trust-banner {background:var(--brand-green);color:#fff;border-radius:18px;padding:20px}
+.trust-banner p {font-size:15px;margin-top:6px}
+.trust-dialog .sheet-in {gap:12px; padding:22px;}
+.trust-dialog .trust-row:first-child {justify-content:space-between}
+.trust-dialog .trust-row:first-child h2 {flex:1}
+.trust-field {font-size:14px; font-weight:700; gap:6px}
+.trust-field :is(input,select,textarea) {background:var(--card-2);border:1px solid var(--line);border-radius:14px; padding:10px 12px; width:100%; min-width:0; min-height:44px; color:var(--ink); font:inherit; font-size:16px; font-weight:500; text-overflow:ellipsis}
+.trust-field input[type=file] {padding:6px;font-size:14px;border-style:dashed}
+.trust-field input::file-selector-button {font:inherit; font-weight:700; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 12px; margin-right:10px; cursor:pointer}
+.trust-check {display:flex;gap:10px;align-items:center;font-size:14px; font-weight:600;cursor:pointer; min-height:36px}
+.trust-check input[type=checkbox] {width:20px;min-height:20px; margin:0; accent-color:var(--brand-green);flex:none;}
+.trust-case {border:1px solid var(--line);background:var(--card);padding:18px;gap:9px;border-radius:18px;font-size:15px}
+.trust-case > .trust-row:first-child {justify-content:space-between;font-size:17px;}
+.trust-case > .trust-row:last-of-type:not(:empty) {border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.trust-state {padding:5px 12px; background:var(--card-2);color:var(--ink);font-size:13px;border-radius:20px;font-weight:700;text-transform:capitalize}
+.trust-state.open {background:#ffedb2;color:#61400b}
+.trust-state.reviewing {background:#dae8ff;color:#153d79}
+.trust-state.resolved {background:#d8f3de;color:#115332}
+.trust-evidence {max-width:100%;max-height:55vh;object-fit:contain;border-radius:12px}
+.trust-context {border-radius:14px;padding:12px;background:var(--card-2)}
+.trust-row .danger-link {color:var(--err)}
+.trust-row .danger-action {background:#983322;color:white;}
+.trust-reset {max-width:580px;margin:10vh auto;padding:24px}
+button.trust-badge {cursor:pointer;border:1px solid transparent;background:#d9f3df;color:#17542b;min-height:28px}
+button.trust-badge::after {content:"i";display:inline-grid;place-items:center;border:1px solid currentColor;font-size:10px;width:14px;height:14px;border-radius:50%}
+button.trust-badge:hover {border-color:currentColor}
+.seller-record {grid-column:1/-1;flex:1 1 100%;border-top:1px solid var(--line);padding-top:16px;display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:center;min-width:0}
+.seller-record strong {font-size:17px;display:block;margin-top:3px}
+.seller-record details[open] {grid-column:1/-1}
+.seller-record summary {font-size:14px;cursor:pointer;font-weight:700}
+.seller-record details p {margin-top:8px}
+@media(max-width:600px){
+  .trust-dialog .sheet-in {padding:16px;gap:10px}
+  .trust-dialog .trust-hint {font-size:13px}
+  .trust-case {padding:14px;}
+  .seller-record {grid-template-columns:1fr 1fr}
+  .seller-record strong {font-size:15px}
+  .seller-record details {grid-column:1/-1}
+  .trust-row .pill {min-height:44px}
+}
+
+.trust-queue {align-items:start}
+.trust-queue .trust-case {min-width:0;}
+.trust-queue .trust-case > p:not(.trust-hint) {white-space:pre-wrap}
+.trust-stack > .trust-field {max-width:620px}
+.compare-table .trust-badge {margin:6px 0 0}
+@media(min-width:920px){
+  .trust-queue {grid-template-columns:repeat(2,minmax(0,1fr))}
+}

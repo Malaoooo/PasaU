@@ -22,7 +22,15 @@
 <link rel="stylesheet" href="site.css">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="semester.css">
+<link rel="stylesheet" href="lifecycle.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="logos/app-192.png">
+<link rel="stylesheet" href="market.css">
+<link rel="stylesheet" href="trust.css">
+<link rel="stylesheet" href="deals.css">
 <script src="a11y.js"></script>
+<script defer src="language.js"></script>
 <script>try{var d=sessionStorage.getItem("pasau-nav");if(d){sessionStorage.removeItem("pasau-nav");var m=document.documentElement.getAttribute("data-motion");if(m!=="reduce"&&(m==="full"||!matchMedia("(prefers-reduced-motion: reduce)").matches))document.documentElement.dataset.navIn=d}}catch(e){}</script>
 <script src="motion.js"></script>
 
@@ -101,9 +109,9 @@
 <div class="page">
 
   <header class="nav">
-    <a class="logo" href="#top" aria-label="PasaU home"><span class="mk" aria-hidden="true"></span><span class="lock say" aria-hidden="true"><span class="wm">Pasa<b>U</b></span><small>Kailangan mo? I'll Pasa<b>U</b>! ♻️</small></span></a>
+    <a class="logo" href="#top" title="PasaU home"><span class="mk" aria-hidden="true"></span><span class="lock say"><span class="wm">Pasa<b>U</b></span><small>Kailangan mo? I'll Pasa<b>U</b>! ♻️</small></span></a>
     <nav class="nav-links" aria-label="Main">
-      <a href="#shop">Shop</a>
+      <a href="#shop" aria-current="page">Marketplace</a>
       <a class="nav-um" href="unimatch.html"><svg class="um-mark" aria-hidden="true" focusable="false"><use href="#ic-um"/></svg>PasaMatch</a>
       <a href="#spotlight">Free &amp; swaps</a>
     </nav>
@@ -111,7 +119,7 @@
       <a class="round nav-um-btn" href="unimatch.html" aria-label="PasaMatch" title="PasaMatch"><svg class="icon um-ic" aria-hidden="true" focusable="false"><use href="#ic-um"/></svg></a>
       <a class="round nav-me" id="nav-me" href="profile.html" aria-label="Your profile" hidden></a>
       <button class="round navbag" type="button" id="nav-bell" aria-label="Notifications" hidden><svg class="icon"><use href="#ic-bell"/></svg><b id="bellcount" hidden>0</b></button>
-      <button class="pill nav-sell" type="button" data-sell>Sell<span class="sell-long"> an item</span></button>
+      <button class="pill nav-sell" type="button" data-sell><svg class="icon" aria-hidden="true"><use href="#ic-plus"/></svg>Sell<span class="sell-long"> an item</span></button>
       <button class="pill" type="button" id="login-btn" aria-haspopup="dialog">Log in</button>
       <button class="round menu-btn" type="button" id="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="mnav"><svg class="icon" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     </div>
@@ -120,6 +128,12 @@
       <a href="#shop">Shop</a>
       <a href="#spotlight">Free &amp; swaps</a>
       <a href="unimatch.html">PasaMatch</a>
+      <a href="profile.html#dashboard" data-auth hidden>Dashboard</a>
+      <a href="profile.html#checklist" data-auth hidden>Semester checklist</a>
+      <a href="profile.html#safety" data-auth hidden>Safety &amp; privacy</a>
+      <a href="profile.html#deals" data-auth hidden>My deals</a>
+      <button type="button" data-searches data-auth hidden>Saved searches</button>
+      <button type="button" data-viewed>Recently viewed</button>
       <a href="#join">Request your school</a>
       <button type="button" class="mnav-bell" data-auth hidden onclick="document.getElementById('nav-bell').click()">Notifications</button>
       <hr>
@@ -130,102 +144,62 @@
     </nav>
   </header>
 
-  <main id="top" style="display:grid;gap:var(--s-6)">
-
-    <!-- Hero -->
+  <main id="top">
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <h1 id="hero-title">Need it? Have it?<br>Pass it on with <span class="hl">PasaU.</span></h1>
-        <p class="lede">Textbooks, uniforms and calculators from the batch ahead of you. Buy, swap or get them free, then meet on campus.</p>
-        <div class="campus" id="campus">
-          <div class="campus-bar">
-            <button class="campus-toggle" type="button" id="campus-toggle" aria-expanded="false" aria-controls="campus-row">
-              <svg class="icon pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.3" fill="currentColor"/></svg>
-              <span class="campus-label">Campus</span>
-              <b class="campus-current" id="campus-current">All campuses</b>
-              <svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </button>
-            <p class="campus-count" id="campus-count" role="status" aria-live="polite"></p>
-          </div>
-          <div class="campus-row" id="campus-row" role="group" aria-label="Choose your campus" hidden></div>
-        </div>
+        <h1 id="hero-title">Pass it on to the <br><span class="hl">next batch.</span></h1>
+        <p class="lede">Buy, swap, or give away school essentials across Baguio.</p>
         <form class="search" role="search" id="hero-search">
           <svg class="icon" aria-hidden="true"><use href="#ic-search"/></svg>
           <label for="q" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search campus listings</label>
           <input id="q" name="q" type="search" placeholder="Search PE shirts, textbooks, calculators…">
-          <button class="pill" type="submit">Browse</button>
+          <div class="campus" id="campus">
+            <div class="campus-bar">
+              <button class="campus-toggle" type="button" id="campus-toggle" aria-expanded="false" aria-controls="campus-row">
+                <svg class="icon pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.3" fill="currentColor"/></svg>
+                <b class="campus-current" id="campus-current">All campuses</b>
+                <svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+            <div class="campus-row" id="campus-row" role="group" aria-label="Choose your campus" hidden></div>
+          </div>
+          <button class="pill" type="submit" aria-label="Search"><span>Search</span><svg class="icon" aria-hidden="true"><use href="#ic-search"/></svg></button>
         </form>
-        <nav class="hero-cats" aria-label="Jump to a category">
-          <button type="button" data-jump="books">Books</button>
-          <button type="button" data-jump="uniforms">Uniforms</button>
-          <button type="button" data-jump="supplies">School supplies</button>
-          <button type="button" data-jump="electronics">Electronics</button>
-          <button type="button" data-jump="lab_art">Lab &amp; art</button>
-        </nav>
-        <span class="chip-float" aria-live="polite" hidden><i></i><span id="chip-text"></span></span>
         <div class="recent" id="recent" hidden></div>
-      </div>
-
-      <div class="stage" id="stage" role="region" aria-roledescription="carousel" aria-label="Featured listings. Use the arrow keys to browse." tabindex="0">
-        <span class="hmark" aria-hidden="true"><svg viewBox="0 0 200 200" aria-hidden="true" focusable="false"><g class="wheel"><g transform="matrix(-1 0 0 1 200 0)"><path d="M85.4 17.3 A84 84 0 0 1 181.5 120.3" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/><path d="M174.2 139.4 L167.5 114.3 L196.8 120.6 Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M114.6 182.7 A84 84 0 0 1 18.5 79.7" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/><path d="M25.8 60.6 L32.5 85.7 L3.2 79.4 Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></g></g><image href="logos/mark-white.svg" x="58" y="61" width="84" height="77"/></svg></span>
-        <div class="hctl">
-          <button class="hbtn" type="button" id="h-prev" aria-label="Previous listing"><svg class="icon"><use href="#ic-prev"/></svg></button>
-          <span class="hcount"><b id="h-idx">1</b> / <span id="h-total">6</span></span>
-          <button class="hbtn" type="button" id="h-play" aria-label="Pause carousel"><svg class="icon"><use href="#ic-pause"/></svg></button>
-          <button class="hbtn" type="button" id="h-next" aria-label="Next listing"><svg class="icon"><use href="#ic-next"/></svg></button>
-        </div>
-        <div class="hcards" id="hcards">
-        <article class="hcard" data-pos="0" aria-label="1 of 6: Campus Backpack">
-          <span class="badge cond">Used</span>
-          <svg class="item" aria-hidden="true" style="--c1:#CE6A22;--c2:#E5843A;--c3:#9E4A12"><use href="#i-backpack"/></svg>
-          <div class="name">Campus Backpack</div>
-          <div class="price">₱500</div>
-          <div class="was">Example · Pickup at Student center</div>
-        </article>
-        <article class="hcard" data-pos="1" aria-label="2 of 6: PE House Shirt" aria-hidden="true">
-          <span class="badge cond">Like new</span>
-          <svg class="item" aria-hidden="true" style="--c1:#1F5A36;--c2:#FFFFFF;--c3:#1A4511"><use href="#i-shirt"/></svg>
-          <div class="name">PE House Shirt</div>
-          <div class="price">₱250</div>
-          <div class="was">Example · Pickup at Gym lobby</div>
-        </article>
-        <article class="hcard" data-pos="2" aria-label="3 of 6: Calculus I–III Bundle" aria-hidden="true">
-          <span class="badge cond">Used</span>
-          <svg class="item" aria-hidden="true" style="--c1:#1F5A36;--c2:#EF5468;--c3:#F2A900"><use href="#i-books"/></svg>
-          <div class="name">Calculus I–III Bundle</div>
-          <div class="price">₱900</div>
-          <div class="was">Example · Pickup at Library lobby</div>
-        </article>
-        <article class="hcard" data-pos="3" aria-label="4 of 6: PE Jogging Pants" aria-hidden="true">
-          <span class="badge cond">Used</span>
-          <svg class="item" aria-hidden="true" style="--c1:#2F5A34;--c2:#8DB255;--c3:#1E3D22"><use href="#i-pants"/></svg>
-          <div class="name">PE Jogging Pants</div>
-          <div class="price">₱300</div>
-          <div class="was">Example · Pickup at Gym lobby</div>
-        </article>
-        <article class="hcard" data-pos="-2" aria-label="5 of 6: Scientific Calculator" aria-hidden="true">
-          <span class="badge cond">Like new</span>
-          <svg class="item" aria-hidden="true" style="--c1:#1A1D1A;--c2:#3C443C;--c3:#8DB255"><use href="#i-calc"/></svg>
-          <div class="name">Scientific Calculator</div>
-          <div class="price">₱450</div>
-          <div class="was">Example · Pickup at Library lobby</div>
-        </article>
-        <article class="hcard" data-pos="-1" aria-label="6 of 6: English Lit Reading Set" aria-hidden="true">
-          <span class="badge cond">Used</span>
-          <svg class="item" aria-hidden="true" style="--c1:#EF5468;--c2:#F2A900;--c3:#1F5A36"><use href="#i-books"/></svg>
-          <div class="name">English Lit Reading Set</div>
-          <div class="price">₱400</div>
-          <div class="was">Example · Pickup at Library lobby</div>
-        </article>
-        </div>
       </div>
     </section>
 
-    <!-- How a deal stays safe: the three trust mechanics, right under the hero -->
-    <section class="trust-band" aria-label="How PasaU keeps deals safe">
-      <p><span class="ti"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>Meet at a spot on your campus</p>
-      <p><span class="ti"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.5 12h.01M12 12h.01M16.5 12h.01" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>6-digit handover code</p>
-      <p><span class="ti"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h10M5 17h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>First come, first served</p>
+    <section class="catalog" id="shop" aria-labelledby="shop-title">
+      <div class="chips" role="group" aria-label="Filter by category">
+        <button type="button" aria-pressed="true" data-cat="all">All items</button>
+        <button type="button" aria-pressed="false" data-cat="books">Books</button>
+        <button type="button" aria-pressed="false" data-cat="uniforms">Uniforms</button>
+        <button type="button" aria-pressed="false" data-cat="supplies">Supplies</button>
+        <button type="button" aria-pressed="false" data-cat="lab_art">Lab &amp; art</button>
+        <button type="button" aria-pressed="false" data-cat="electronics">Electronics</button>
+        <button type="button" aria-pressed="false" data-cat="dorm">Dorm</button>
+        <button type="button" aria-pressed="false" data-cat="others">Others</button>
+        <button type="button" aria-pressed="false" data-cat="saved" id="chip-saved" hidden>Saved</button>
+      </div>
+      <div class="head">
+        <div class="listing-title">
+          <h2 id="shop-title">Browse listings</h2>
+          <span class="campus-count" id="campus-count" role="status" aria-live="polite"></span>
+        </div>
+        <div id="filters-mount"></div>
+      </div>
+      <div class="active-filters" id="active-filters" aria-live="polite" hidden></div>
+      <div class="empty" id="catalog-status" role="status">Loading listings…</div>
+      <div class="grid" id="grid"></div>
+      <div class="empty" id="empty" aria-live="polite" hidden></div>
+    </section>
+
+    <section class="spotlight" id="recent-items" aria-labelledby="recent-items-title" hidden>
+      <div class="head">
+        <h2 id="recent-items-title">Recently viewed</h2>
+        <button type="button" class="linkish" id="clear-history">Clear history</button>
+      </div>
+      <div class="spot-row" id="recent-items-row" role="list"></div>
     </section>
 
     <!-- For you (logged in, from your school) -->
@@ -237,80 +211,6 @@
         </div>
       </div>
       <div class="spot-row" id="foryou-row" role="list"></div>
-    </section>
-
-    <!-- Catalog -->
-    <section class="catalog" id="shop" aria-labelledby="shop-title">
-      <div class="head">
-        <div class="stack">
-          <h2 id="shop-title">Fresh from last semester</h2>
-        </div>
-        <div class="chips" role="group" aria-label="Filter by category">
-          <button type="button" aria-pressed="true" data-cat="all">All</button>
-          <button type="button" aria-pressed="false" data-cat="books">Books</button>
-          <button type="button" aria-pressed="false" data-cat="uniforms">Uniforms</button>
-          <button type="button" aria-pressed="false" data-cat="supplies">School supplies</button>
-          <button type="button" aria-pressed="false" data-cat="lab_art">Lab &amp; art</button>
-          <button type="button" aria-pressed="false" data-cat="electronics">Electronics</button>
-          <button type="button" aria-pressed="false" data-cat="dorm">Dorm &amp; living</button>
-          <button type="button" aria-pressed="false" data-cat="others">Others</button>
-          <button type="button" aria-pressed="false" data-cat="saved" id="chip-saved" hidden>Saved</button>
-        </div>
-      </div>
-
-      <div id="filters-mount"></div>
-      <div class="active-filters" id="active-filters" aria-live="polite" hidden></div>
-      <div class="grid" id="grid">
-        <article class="card" data-cat="uniforms">
-          <span class="badge cond">Like new</span>
-          <div class="media"><svg class="item" role="img" aria-label="Green PE house shirt" style="--c1:#1F5A36;--c2:#FFFFFF;--c3:#1A4511"><use href="#i-shirt"/></svg></div>
-          <div class="name">PE House Shirt</div>
-          <div class="price">₱250</div>
-          <div class="meta">Example · Gym lobby · Size M, chest 38 in</div>
-          <button class="round heart" type="button" aria-pressed="true" aria-label="Save PE House Shirt"><svg class="icon"><use href="#ic-heart"/></svg></button>
-        </article>
-        <article class="card" data-cat="uniforms">
-          <span class="badge cond">Used</span>
-          <div class="media"><svg class="item" role="img" aria-label="Dark PE jogging pants with green stripes" style="--c1:#2F5A34;--c2:#8DB255;--c3:#1E3D22"><use href="#i-pants"/></svg></div>
-          <div class="name">PE Jogging Pants</div>
-          <div class="price">₱300</div>
-          <div class="meta">Example · Gym lobby · Size L, 30 in waist</div>
-          <button class="round heart" type="button" aria-pressed="false" aria-label="Save PE Jogging Pants"><svg class="icon"><use href="#ic-heart"/></svg></button>
-        </article>
-        <article class="card" data-cat="books">
-          <span class="badge cond">Used</span>
-          <div class="media"><svg class="item" role="img" aria-label="Stack of calculus textbooks" style="--c1:#1F5A36;--c2:#EF5468;--c3:#F2A900"><use href="#i-books"/></svg></div>
-          <div class="name">Calculus I–III Bundle</div>
-          <div class="price">₱900</div>
-          <div class="meta">Example · Library lobby · 3 books, light notes</div>
-          <button class="round heart" type="button" aria-pressed="false" aria-label="Save Calculus I–III Bundle"><svg class="icon"><use href="#ic-heart"/></svg></button>
-        </article>
-        <article class="card" data-cat="books">
-          <span class="badge cond">Used</span>
-          <div class="media"><svg class="item" role="img" aria-label="Stack of novels" style="--c1:#EF5468;--c2:#F2A900;--c3:#1F5A36"><use href="#i-books"/></svg></div>
-          <div class="name">English Lit Reading Set</div>
-          <div class="price">₱400</div>
-          <div class="meta">Example · Library lobby · 4 novels, no highlights</div>
-          <button class="round heart" type="button" aria-pressed="false" aria-label="Save English Lit Reading Set"><svg class="icon"><use href="#ic-heart"/></svg></button>
-        </article>
-        <article class="card" data-cat="supplies">
-          <span class="badge cond">Like new</span>
-          <div class="media"><svg class="item" role="img" aria-label="Scientific calculator" style="--c1:#1A1D1A;--c2:#3C443C;--c3:#8DB255"><use href="#i-calc"/></svg></div>
-          <div class="name">Scientific Calculator</div>
-          <div class="price">₱450</div>
-          <div class="meta">Example · Library lobby · exam-approved, batteries incl.</div>
-          <button class="round heart" type="button" aria-pressed="false" aria-label="Save Scientific Calculator"><svg class="icon"><use href="#ic-heart"/></svg></button>
-        </article>
-        <article class="card" data-cat="supplies">
-          <span class="badge cond">Used</span>
-          <div class="media"><svg class="item" role="img" aria-label="Orange backpack" style="--c1:#CE6A22;--c2:#E5843A;--c3:#9E4A12"><use href="#i-backpack"/></svg></div>
-          <div class="name">Campus Backpack</div>
-          <div class="price">₱500</div>
-          <div class="meta">Example · Student center · fits a 15 in laptop</div>
-          <button class="round heart" type="button" aria-pressed="false" aria-label="Save Campus Backpack"><svg class="icon"><use href="#ic-heart"/></svg></button>
-        </article>
-      </div>
-      <div class="empty" id="empty" aria-live="polite" hidden></div>
     </section>
 
     <!-- Free & swaps: the same cards as the shop, in a Free group and a Swaps group -->
@@ -336,11 +236,32 @@
       <div class="head">
         <div class="stack">
           <h2 id="wanted-title">Can't find it? Try PasaMatch.</h2>
-          <p>Post what you need. PasaMatch shows what's listed now and asks the students most likely to have one.</p>
+          <p id="wanted-intro">Post what you need. PasaMatch shows what's listed now and asks the students most likely to have one.</p>
         </div>
         <a class="pill light um-open" href="unimatch.html" id="wanted-btn"><svg class="um-mark" aria-hidden="true" focusable="false"><use href="#ic-um"/></svg>Open PasaMatch</a>
       </div>
       <ul class="wanted-list" id="wanted-list"><li class="wl-empty">No Looking For posts yet.</li></ul>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <div class="guide-copy">
+        <h2 id="guide-title">How to pick up an item</h2>
+        <section class="trust-band" aria-label="How PasaU keeps deals safe">
+          <p><span class="ti"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h10M5 17h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>Reserve the item or join its queue.</p>
+          <p><span class="ti"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>Agree on a meetup spot on campus.</p>
+          <p><span class="ti"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.5 12h.01M12 12h.01M16.5 12h.01" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>Use the 6-digit code at handover.</p>
+        </section>
+      </div>
+      <div class="stage" id="stage" hidden role="region" aria-roledescription="carousel" aria-label="Featured listings. Use the arrow keys to browse." tabindex="0">
+        <span class="hmark" aria-hidden="true"><svg viewBox="0 0 200 200" aria-hidden="true" focusable="false"><g class="wheel"><g transform="matrix(-1 0 0 1 200 0)"><path d="M85.4 17.3 A84 84 0 0 1 181.5 120.3" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/><path d="M174.2 139.4 L167.5 114.3 L196.8 120.6 Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M114.6 182.7 A84 84 0 0 1 18.5 79.7" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/><path d="M25.8 60.6 L32.5 85.7 L3.2 79.4 Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></g></g><image href="logos/mark-white.svg" x="58" y="61" width="84" height="77"/></svg></span>
+        <div class="hctl">
+          <button class="hbtn" type="button" id="h-prev" aria-label="Previous listing"><svg class="icon"><use href="#ic-prev"/></svg></button>
+          <span class="hcount"><b id="h-idx">1</b> / <span id="h-total">6</span></span>
+          <button class="hbtn" type="button" id="h-play" aria-label="Pause carousel"><svg class="icon"><use href="#ic-pause"/></svg></button>
+          <button class="hbtn" type="button" id="h-next" aria-label="Next listing"><svg class="icon"><use href="#ic-next"/></svg></button>
+        </div>
+        <div class="hcards" id="hcards"></div>
+      </div>
     </section>
 
     <!-- CTA -->
@@ -360,7 +281,7 @@
   </main>
 
   <footer>
-    <a class="logo" href="#top" aria-label="PasaU, pass it on to the next batch. Back to top"><span class="mk" aria-hidden="true"></span><span class="lock" aria-hidden="true"><span class="wm">Pasa<b>U</b></span><small>Pass it on to the next batch</small></span></a>
+    <a class="logo" href="#top" title="Back to top"><span class="mk" aria-hidden="true"></span><span class="lock"><span class="wm">Pasa<b>U</b></span><small>Pass it on to the next batch</small></span></a>
     <nav aria-label="Footer">
       <a href="#shop">Shop</a>
       <a href="unimatch.html">PasaMatch</a>
@@ -371,7 +292,6 @@
   </footer>
 </div>
 
-<button class="pill fab" type="button" data-sell>Sell an item</button>
 
 <dialog class="login" id="login" aria-labelledby="login-title">
   <form id="login-form" novalidate>
@@ -444,6 +364,9 @@
 <script src="config.js"></script>
 <script>try{if(sessionStorage.getItem("pasau-demo"))document.write('<link rel="stylesheet" href="demo/tour.css"><script src="demo/data.js"><\/script><script src="demo/demo.js"><\/script><script src="demo/tour.js"><\/script>')}catch(e){}</script>
 <script src="lockdown.js"></script>
+<script src="campus.js"></script>
+<script src="semester.js"></script>
+<script src="lifecycle.js"></script>
 <script src="universities.js"></script>
 <script>
 (function () {
@@ -851,14 +774,13 @@
   var chips = document.querySelectorAll('.chips button');
   var chipSaved = document.getElementById('chip-saved');
   var grid = document.getElementById('grid');
-  var cards = Array.prototype.slice.call(grid.querySelectorAll('.card'));
+  var cards = [], catalogStatus = document.getElementById('catalog-status');
   var empty = document.getElementById('empty');
   var activeRow = document.getElementById('active-filters');
-  var chipText = document.getElementById('chip-text');
+  var shopTitle = document.getElementById('shop-title');
   var qInput = document.getElementById('q');
   var cat = 'all', qRaw = '', words = [], gridVisible = false;
   UC.saved = {};
-  cards.forEach(function (c, i) { c.style.viewTransitionName = 'card-' + i; });
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(function (es) { gridVisible = es[0].isIntersecting; }).observe(grid);
   }
@@ -884,6 +806,17 @@
     var inCat = cat === 'all' || (cat === 'saved' ? !!UC.saved[card.dataset.id] : card.dataset.cat === cat);
     return inCat && words.every(function (w) { return hay.indexOf(w) !== -1; }) && (!UC.match || UC.match(card));
   }
+  UC.browseState = function () {
+    return { q: qRaw, category: cat, campus: UC.campus, only: UC.onlyCampus };
+  };
+  UC.restoreBrowse = function (state, applyOptions) {
+    setQuery(state.q);
+    setCat(state.category);
+    setCampus(state.campus, 'user', state.only);
+    applyOptions();
+    applyFilter();
+    toShop();
+  };
   function extraFilters() { return UC.activeFilters ? UC.activeFilters() : []; }
   function clearAll() { setQuery(''); setCat('all'); if (UC.clearFilters) UC.clearFilters(); filter(); }
   function renderActive() {
@@ -896,6 +829,7 @@
       b.setAttribute('aria-label', 'Remove filter: ' + f.label);
       return b;
     });
+    if (items.length && cat !== 'saved' && UC.saveSearchButton) els.push(UC.saveSearchButton());
     if (items.length > 1) els.push(btnEl('afclear', 'Clear all', clearAll));
     activeRow.replaceChildren.apply(activeRow, els);
     activeRow.hidden = !items.length;
@@ -909,6 +843,10 @@
       title = 'No listings match “' + qRaw + '”.';
       sub = 'Check the spelling, or try a shorter word like “PE” or “calculator”.';
       acts.push(btnEl('pill light', 'Clear search', function () { setQuery(''); filter(); qInput.focus(); }));
+    } else if (UC.onlyCampus) {
+      title = 'No matching listings at ' + schoolLabel(UC.campusSchool()) + '.';
+      sub = 'Try including nearby campuses.';
+      acts.push(btnEl('pill light', 'Include other campuses', function () { UC.setOnlyCampus(false); }));
     } else if (nf) {
       title = 'No listings match these filters.';
       sub = 'Try another year level or price range, or clear the filters.';
@@ -921,8 +859,9 @@
       title = cat === 'all' ? 'No listings yet.' : 'No ' + CAT_LABEL[cat] + ' listings yet.';
       sub = window.PASAU_LOCKED ? 'New listings are paused now that the pre-pilot test is over.' : 'Be the first to list one, or post what you need and we’ll notify you when it shows up.';
       if (!window.PASAU_LOCKED) acts.push(btnEl('pill light', 'List an item', function () { if (UC.openSell) UC.openSell(); }));
-      if (!window.PASAU_LOCKED) acts.push(btnEl('pill ghost', 'Ask PasaMatch', function () { location.href = 'unimatch.html' + (qRaw ? '?need=' + encodeURIComponent(qRaw) : ''); }));
+
     }
+    if (cat !== 'saved' && UC.askMatch) acts.push(UC.askMatch());
     var row = el('div', 'empty-actions');
     row.replaceChildren.apply(row, acts);
     empty.replaceChildren(el('p', '', title), el('p', 'sub', sub), row);
@@ -930,7 +869,7 @@
   function sortCards() {
     var key = UC.sortKey || 'new';
     function price(c) { return c.dataset.price === '' || c.dataset.price == null ? Infinity : +c.dataset.price; }
-    cards.slice().sort(function (a, b) {
+    cards.sort(function (a, b) {
       if (key === 'price-asc') return price(a) - price(b);
       if (key === 'price-desc') return (price(b) === Infinity ? -1 : price(b)) - (price(a) === Infinity ? -1 : price(a));
       return (+b.dataset.created || 0) - (+a.dataset.created || 0);
@@ -938,19 +877,25 @@
   }
   function applyFilter() {
     var n = 0, shown = [];
-    if (cards.length && cards[0].dataset.id) sortCards();
+    if (!listingsLoaded) return;
+    sortCards();
     cards.forEach(function (card) { var show = matches(card); card.hidden = !show; if (show) { n++; shown.push(card); } });
     groupByCampus(shown);
     renderEmpty(n);
     renderActive();
-    // Live match count next to the hero carousel while searching
-    chipText.parentElement.hidden = !qRaw;
-    if (qRaw) chipText.textContent = (n === 1 ? '1 match' : n + ' matches') + ' for “' + qRaw + '”';
   }
   function filter() {
-    // Animate the reflow only when someone can see the grid move
-    if (motionOK() && gridVisible && document.startViewTransition) document.startViewTransition(applyFilter);
-    else applyFilter();
+    // Fast typing, campus changes and page navigation can overlap. Keep the latest
+    // filter synchronous while a transition is already drawing the page.
+    if (!listingsLoaded || !gridVisible || !motionOK() || !document.startViewTransition || document.activeViewTransition) {
+      applyFilter();
+      return;
+    }
+    var transition = document.startViewTransition(applyFilter);
+    transition.ready.catch(function (err) {
+      // The browser may cancel the animation when the user leaves the page.
+      if (err.name !== 'AbortError') throw err;
+    });
   }
   chips.forEach(function (c) { c.addEventListener('click', function () { setCat(c.dataset.cat); filter(); }); });
 
@@ -964,11 +909,13 @@
   function schoolLabel(s) { return window.UC_SCHOOL_LABEL ? window.UC_SCHOOL_LABEL(s) : (s ? s.code : ''); }
   function campusTag(camp) { return el('span', 'campus-tag' + (camp ? '' : ' unset'), camp ? schoolLabel(camp) : 'School not set'); }
   UC.campus = '';
+  UC.onlyCampus = false;
   UC.campusSchool = function () { return UC.campus ? schoolOf(UC.campus) : null; };
   (function () {
     var fromUrl = new URLSearchParams(location.search).get('campus'), stored = '';
     try { stored = localStorage.getItem(CAMPUS_KEY) || ''; } catch (e) {}
     var pick = fromUrl || stored;
+    try { UC.onlyCampus = !!schoolOf(pick) && localStorage.getItem('uc-campus-only') === '1'; } catch (e) {}
     if (/^all$/i.test(pick)) campusPicked = true;
     else if (schoolOf(pick)) { UC.campus = schoolOf(pick).code; campusPicked = true; }
   })();
@@ -983,6 +930,8 @@
     });
     return m;
   }
+  var compactSearch = matchMedia('(max-width: 545px)');
+  compactSearch.addEventListener('change', drawCampus);
   function drawCampus() {
     var counts = campusCounts(), here = UC.campusSchool();
     var opts = [{ code: '', label: 'All campuses', name: 'All Baguio campuses', n: counts.all }].concat(SCHOOLS_LIST.map(function (sc) {
@@ -994,17 +943,24 @@
         setCampusOpen(false, true);
       });
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      b.setAttribute('aria-label', o.name + (listingsLoaded ? ', ' + countText(o.n) : ''));
+      b.setAttribute('aria-label', o.label + (listingsLoaded ? ' ' + countText(o.n) : '') + ', ' + o.name);
       b.dataset.code = o.code;
       b.append(el('span', 'campus-name', o.label));
-      if (listingsLoaded) b.append(el('span', 'campus-n', String(o.n)));
+      if (listingsLoaded) b.append(' ', el('span', 'campus-n', String(o.n)));
       return b;
     }));
+    if (here) {
+      var scope = el('label', 'campus-scope'), check = el('input');
+      check.type = 'checkbox';
+      check.checked = UC.onlyCampus;
+      check.addEventListener('change', function () { UC.setOnlyCampus(check.checked); setCampusOpen(false, true); });
+      scope.append(check, 'Only show listings at ' + schoolLabel(here));
+      campusRow.append(scope);
+    }
+    campusCurrent.classList.toggle('all', !here);
     campusCurrent.textContent = here ? schoolLabel(here) : 'All campuses';
-    campusToggle.setAttribute('aria-label', 'Campus: ' + (here ? here.name : 'All Baguio campuses') + '. Change campus');
-    campusCount.textContent = !listingsLoaded ? '' : here ? countText(counts[here.code] || 0) + ' at ' + schoolLabel(here)
-      : countText(counts.all) + ' across ' + SCHOOLS_LIST.length + ' Baguio campuses';
-    qInput.placeholder = here ? 'Search ' + schoolLabel(here) + ' listings…' : 'Search PE shirts, textbooks, calculators…';
+    campusToggle.setAttribute('aria-label', 'Campus ' + campusCurrent.textContent + '. Change campus');
+    qInput.placeholder = compactSearch.matches ? 'Search items…' : here ? 'Search ' + schoolLabel(here) + ' listings…' : 'Search books, uniforms, and more…';
   }
   // The campus button opens and closes the list of campuses
   var campusBox = document.getElementById('campus'), campusToggle = document.getElementById('campus-toggle');
@@ -1015,12 +971,15 @@
     if (open) { var sel = campusRow.querySelector('[aria-pressed="true"]') || campusRow.firstElementChild; if (sel) sel.focus({ preventScroll: true }); }
     else if (focusButton) campusToggle.focus({ preventScroll: true });
   }
+  campusBox.addEventListener('focusout', function (e) {
+    if (e.relatedTarget && !campusBox.contains(e.relatedTarget)) setCampusOpen(false);
+  });
   campusToggle.addEventListener('click', function () { setCampusOpen(campusRow.hidden); });
   // Tapping anywhere else or pressing Esc closes it
-  document.addEventListener('pointerdown', function (e) { if (!campusRow.hidden && !campusBox.contains(e.target)) setCampusOpen(false); });
+  document.addEventListener('click', function (e) { if (!campusRow.hidden && !campusBox.contains(e.target)) setCampusOpen(false); });
   campusBox.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !campusRow.hidden) { e.preventDefault(); e.stopPropagation(); setCampusOpen(false, true); return; }
-    if (!campusRow.contains(e.target)) return;
+    if (!e.target.closest('.campus-chip')) return;
     // Arrow keys move between campuses; Enter or Space picks one
     var step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!step && e.key !== 'Home' && e.key !== 'End') return;
@@ -1030,21 +989,24 @@
     var j = e.key === 'Home' ? 0 : e.key === 'End' ? bs.length - 1 : (i + step + bs.length) % bs.length;
     bs[j].focus();
   });
-  function setCampus(code, how) {
+  UC.setOnlyCampus = function (only) { setCampus(UC.campus, 'user', only); };
+  function setCampus(code, how, strict) {
+    var only = !!code && (strict == null ? UC.onlyCampus : !!strict);
     if (how === 'user') {
       campusPicked = true;
-      try { localStorage.setItem(CAMPUS_KEY, code || 'all'); } catch (e) {}
+      try { localStorage.setItem(CAMPUS_KEY, code || 'all'); localStorage.setItem('uc-campus-only', only ? '1' : '0'); } catch (e) {}
       var u = new URL(location.href);
       if (code) u.searchParams.set('campus', code); else u.searchParams.delete('campus');
       history.replaceState(history.state, '', u);
     }
-    if (code === UC.campus) return;
+    if (code === UC.campus && only === UC.onlyCampus) return;
+    UC.onlyCampus = only;
     UC.campus = code;
     othersOpen = false;
     drawCampus();
     if (listingsLoaded) setHeroItems(Object.keys(UC.listings).map(function (id) { return UC.listings[id]; }));
-    filter();
     document.dispatchEvent(new CustomEvent('uc:campus', { detail: code }));
+    filter();
   }
   UC.setCampus = setCampus;
   // A logged-in student starts on their own school, unless they already picked a campus
@@ -1052,20 +1014,20 @@
     var sc = schoolOf(schoolName);
     if (!campusPicked && sc && sc.code !== UC.campus) setCampus(sc.code, 'profile');
   };
-  var campusHeadMine = el('div', 'campus-head'), campusHeadOthers = el('div', 'campus-head others');
-  [campusHeadMine, campusHeadOthers].forEach(function (x) { x.setAttribute('role', 'heading'); x.setAttribute('aria-level', '3'); });
+  var campusHeadOthers = el('div', 'campus-head others');
+  campusHeadOthers.setAttribute('role', 'heading');
+  campusHeadOthers.setAttribute('aria-level', '3');
   var campusEmpty = el('div', 'campus-empty');
   var campusMore = btnEl('pill light campus-more', '', function () { othersOpen = true; applyFilter(); });
   function groupByCampus(shown) {
-    if (!campusHeadMine) return;  // listings render before this block runs only if something calls filter early
-    [campusHeadMine, campusHeadOthers, campusEmpty, campusMore].forEach(function (x) { x.remove(); });
-    var here = UC.campusSchool();
-    if (!here || !cards.length || !cards[0].dataset.id || !shown.length) return;
-    var label = schoolLabel(here);
-    var mine = shown.filter(function (c) { return c.dataset.campus === here.code; });
+    [campusHeadOthers, campusEmpty, campusMore].forEach(function (x) { x.remove(); });
+    var here = UC.campusSchool(), label = here && schoolLabel(here);
+    var mine = here ? shown.filter(function (c) { return c.dataset.campus === here.code; }) : shown;
+    shopTitle.textContent = (qRaw ? 'Results' : cat === 'saved' ? 'Saved' : here ? 'Listings' : 'Browse listings') + (here ? ' at ' + label : '');
+    campusCount.textContent = String(mine.length);
+    campusCount.setAttribute('aria-label', countText(mine.length) + (here ? ' at ' + label : ''));
+    if (!here || !shown.length || UC.onlyCampus) return;
     var others = shown.filter(function (c) { return c.dataset.campus !== here.code; });
-    campusHeadMine.replaceChildren(el('span', '', 'At ' + label), el('small', '', countText(mine.length)));
-    grid.appendChild(campusHeadMine);
     mine.forEach(function (c) { grid.appendChild(c); });
     if (!mine.length) {
       var narrowed = qRaw || cat !== 'all' || extraFilters().length;
@@ -1076,8 +1038,9 @@
       );
       campusEmpty.replaceChildren(
         el('p', '', narrowed ? 'Nothing at ' + label + ' matches this yet.' : 'Nothing at ' + label + ' yet.'),
-        el('p', 'sub', 'Be the first to list something here, or look at what students at other Baguio campuses have.'),
+        el('p', 'sub', 'Check the listings from other Baguio campuses below.'),
         row);
+      if (UC.askMatch && cat !== 'saved') row.append(UC.askMatch());
       grid.appendChild(campusEmpty);
     }
     if (!others.length) return;
@@ -1118,18 +1081,39 @@
   drawRecent();
 
   // ---------- Saved (hearts are stored in the saves table) ----------
+  var saving = new Set();
   function syncSaved() {
-    cards.forEach(function (c) {
-      var hb = c.querySelector('.heart');
-      if (hb && c.dataset.id) hb.setAttribute('aria-pressed', UC.saved[c.dataset.id] ? 'true' : 'false');
+    document.querySelectorAll('.card[data-id] .heart, .sheet-heart[data-id]').forEach(function (hb) {
+      var id = hb.closest('[data-id]').dataset.id;
+      hb.setAttribute('aria-pressed', UC.saved[id] ? 'true' : 'false');
     });
   }
+  UC.toggleSave = async function (id) {
+    if (!UC.user()) { toast('Log in to save listings'); UC.openLogin(); return; }
+    id = Number(id);
+    if (saving.has(id)) return;
+    var uid = UC.user().id, on = !UC.saved[id];
+    saving.add(id);
+    try {
+      var r = await (on ? db.from('saves').insert({ user_id: uid, listing_id: id })
+                        : db.from('saves').delete().eq('user_id', uid).eq('listing_id', id));
+      if (r.error && !(on && r.error.code === '23505')) throw r.error;
+      if (!UC.user() || UC.user().id !== uid) return;
+      if (on) UC.saved[id] = 1; else delete UC.saved[id];
+      syncSaved();
+      if (cat === 'saved') applyFilter();
+      toast(on ? 'Saved. Manage price alerts in Profile settings.' : 'Removed from Saved');
+    } catch (err) {
+      toast('Couldn’t update Saved. Check your connection and try again.');
+    } finally { saving.delete(id); }
+  };
   document.addEventListener('uc:user', function (e) {
     UC.saved = {};
     chipSaved.hidden = !e.detail;
     if (!e.detail && cat === 'saved') setCat('all');
     if (!e.detail || !db) { syncSaved(); applyFilter(); return; }
     db.from('saves').select('listing_id').then(function (r) {
+      if (!UC.user() || UC.user().id !== e.detail.id) return;
       (r.data || []).forEach(function (x) { UC.saved[x.listing_id] = 1; });
       syncSaved();
       applyFilter();
@@ -1139,25 +1123,10 @@
     var hb = e.target.closest('.heart');
     if (hb) {
       var card = hb.closest('.card'), id = card && card.dataset.id;
-      if (!id || !db) { toast('These are examples. Real listings appear once they load.'); return; }
-      if (!UC.user()) { toast('Log in to save listings'); UC.openLogin(); return; }
-      var on = hb.getAttribute('aria-pressed') !== 'true', uid = UC.user().id;
-      // the same listing can show in the shop and in Free/Swaps: keep every heart in step
-      function hearts(v) { document.querySelectorAll('.card[data-id="' + id + '"] .heart').forEach(function (x) { x.setAttribute('aria-pressed', v ? 'true' : 'false'); }); }
-      hearts(on);
-      if (on) { hb.classList.remove('pop'); void hb.offsetWidth; hb.classList.add('pop'); }
-      (on ? db.from('saves').insert({ user_id: uid, listing_id: Number(id) })
-          : db.from('saves').delete().eq('user_id', uid).eq('listing_id', Number(id)))
-        .then(function (r) {
-          if (r.error && r.error.code !== '23505') {
-            hearts(!on);
-            toast('Couldn’t update Saved. Check your connection and try again.');
-            return;
-          }
-          if (on) UC.saved[id] = 1; else delete UC.saved[id];
-          toast(on ? 'Saved. Find it under the Saved filter.' : 'Removed from Saved');
-          if (cat === 'saved') applyFilter();
-        });
+      if (id) {
+        if (!UC.saved[id] && UC.user()) { hb.classList.remove('pop'); void hb.offsetWidth; hb.classList.add('pop'); }
+        UC.toggleSave(id);
+      }
       return;
     }
     var open = e.target.closest('.open');
@@ -1170,7 +1139,7 @@
   UC.bindCards = function (box) { box.addEventListener('click', onCardsClick); box.addEventListener('animationend', onCardsAnim); };
   UC.bindCards(grid);
 
-  // ---------- Live listings from Supabase (the example cards stay if this fails) ----------
+  // ---------- Live listings from Supabase ----------
   var ART = {
     shirt: ['i-shirt', '--c1:#1F5A36;--c2:#FFFFFF;--c3:#1A4511'],
     pants: ['i-pants', '--c1:#2F5A34;--c2:#8DB255;--c3:#1E3D22'],
@@ -1206,9 +1175,9 @@
       media.replaceChildren(svg);
     }
     var photo = (l.listing_photos || []).slice().sort(function (x, y) { return x.position - y.position; })[0];
-    if (photo) {
+    if (photo && !window.Campus?.lowData()) {
       var img = el('img');
-      img.src = db.storage.from('listing-photos').getPublicUrl(photo.path).data.publicUrl;
+      img.src = window.UCListingPhoto(db, photo.path);
       img.alt = l.title;
       img.loading = 'lazy';
       img.decoding = 'async';
@@ -1231,25 +1200,38 @@
     c.dataset.course = (l.course_code || '').toUpperCase();
     c.dataset.year = l.year_level || '';
     c.dataset.kind = l.kind || 'sell';
+    c.dataset.spec=l.size||'';
     c.dataset.cond = l.condition || '';
     c.dataset.price = l.kind === 'swap' ? '' : String(l.price_php);
     c.dataset.created = String(Date.parse(l.bumped_at || l.created_at) || 0);
     c.dataset.seller = l.seller_id || '';
     var camp = schoolOf(l.school);
     c.dataset.campus = camp ? camp.code : '';
-    c.dataset.search = [l.title, CAT_LABEL[l.category], l.size, l.course_code, l.kind === 'free' ? 'free' : l.kind === 'swap' ? 'swap' : '',
+    c.dataset.search = [l.title, (l.bundle||[]).map(p=>p.title).join(' '), CAT_LABEL[l.category], l.size, l.course_code, l.kind === 'free' ? 'free' : l.kind === 'swap' ? 'swap' : '',
       camp && camp.code, camp && camp.short].filter(Boolean).join(' ').toLowerCase();
-    c.appendChild(badgeFor(l));
+    if (l.status !== 'reserved') c.appendChild(badgeFor(l));
     if (l.status === 'reserved') c.appendChild(el('span', 'state', 'Reserved'));
     c.appendChild(mediaFor(l, 'media'));
     // The title is the card's button; its ::after covers the card so the whole card opens it
     var open = el('button', 'open name', l.title);
     open.type = 'button';
     c.appendChild(open);
-    c.appendChild(el('div', 'price', priceText(l)));
+    if (l.bundle?.length) c.appendChild(el('span','term-chip',l.bundle.length+' items · Bundle'));
+    var price = el('div', 'price', priceText(l));
+    if (l.kind !== 'free' && l.kind !== 'swap' && Number(l.retail_php) > Number(l.price_php)) {
+      var retail = el('del', '', '₱' + l.retail_php.toLocaleString('en-PH'));
+      retail.title = 'Retail price';
+      price.appendChild(retail);
+    }
+    c.appendChild(price);
     var meta = el('div', 'meta');
-    meta.append(campusTag(camp), l.kind === 'swap' && l.swap_for ? 'Wants: ' + l.swap_for : [l.pickup_spot, l.size].filter(Boolean).join(' · '));
+    meta.append(campusTag(camp), l.kind === 'swap' && l.swap_for ? 'Wants: ' + l.swap_for : [l.pickup_spot].filter(Boolean).join(' · '));
     c.appendChild(meta);
+    var details=el('div','life-spec');
+    if(l.status==='active')details.append(el('span','life-status','Available'));
+    if(l.size)details.append(el('span','',l.size));
+    if(l.course_code)details.append(el('span','',l.course_code));
+    if(details.childElementCount)c.append(details);
     var hb = el('button', 'round heart');
     hb.type = 'button';
     hb.setAttribute('aria-pressed', UC.saved[l.id] ? 'true' : 'false');
@@ -1258,31 +1240,53 @@
     c.appendChild(hb);
     return c;
   }
-  function loadListings() {
-    if (!db) return Promise.resolve();
-    function query(col) {
-      return db.from('listings').select('*, listing_photos(path, position)').in('status', ['active', 'reserved']).order(col, { ascending: false });
+  var loadNumber = 0;
+  async function loadListings() {
+    var request = ++loadNumber;
+    catalogStatus.hidden = false;
+    catalogStatus.textContent = listingsLoaded ? 'Refreshing listings…' : 'Loading listings…';
+    if(!listingsLoaded)grid.replaceChildren(...Array.from({length:4},()=>Lifecycle.skeleton()));
+    async function query(col) {
+      const items=new Map(), batch=250;
+      for(let start=0;request===loadNumber;start+=batch){
+        const result=await db.from('listings').select('*, listing_photos(path, position)').in('status', ['active', 'reserved'])
+          .order(col,{ascending:false}).order('id',{ascending:false}).range(start,start+batch-1);
+        if(result.error||!Array.isArray(result.data))return result;
+        const prev=items.size;
+        for(const l of result.data)items.set(l.id,l);
+        if(result.data.length<batch||items.size===prev)break;
+      }
+      return {data:Array.from(items.values())};
     }
-    // bumped_at arrives with db/phases2-4.sql; until then sort by created_at
-    return query('bumped_at').then(function (res) { return res.error ? query('created_at') : res; })
-      .then(function (res) {
-        if (res.error || !res.data) return;
-        UC.listings = {};
-        grid.replaceChildren.apply(grid, res.data.map(cardFor));
-        cards = Array.prototype.slice.call(grid.querySelectorAll('.card'));
-        cards.forEach(function (c, i) { c.style.viewTransitionName = 'card-' + i; });
-        listingsLoaded = true;
-        setHeroItems(res.data);
-        drawCampus();
-        applyFilter();
-        document.dispatchEvent(new Event('uc:listings'));
-      });
+    try {
+      if (!db) throw new Error('Client unavailable');
+      var res = await query('bumped_at');
+      if (res.error && res.error.code === '42703') res = await query('created_at');
+      if (request !== loadNumber) return;
+      if (res.error || !Array.isArray(res.data)) throw res.error;
+      UC.listings = {};
+      cards = res.data.map(cardFor);
+      grid.replaceChildren.apply(grid, cards);
+      cards.forEach(function (c, i) { c.style.viewTransitionName = 'card-' + i; });
+      listingsLoaded = true;
+      catalogStatus.hidden = true;
+      setHeroItems(res.data);
+      drawCampus();
+      document.dispatchEvent(new Event('uc:listings'));
+      applyFilter();
+    } catch (err) {
+      if (request !== loadNumber) return;
+      catalogStatus.hidden = false;
+      if(!listingsLoaded)grid.replaceChildren();
+      catalogStatus.replaceChildren(el('p', '', listingsLoaded ? 'Couldn’t refresh. These listings may be out of date.' : 'Couldn’t load listings. Check your connection.'),
+        btnEl('pill light', 'Try again', function () { if (db) loadListings(); else location.reload(); }));
+    }
   }
   UC.reload = loadListings;
   UC.cardFor = cardFor;
   UC.refilter = filter;
 
-  // ---------- Hero carousel: real listings pass on to the left, the wheel rolls 60deg ----------
+  // ---------- Featured listings beside the pickup guide ----------
   var stage = document.getElementById('stage'), hwrap = document.getElementById('hcards');
   var hcards = Array.prototype.slice.call(hwrap.querySelectorAll('.hcard'));
   var N = hcards.length, cur = 0, turn = 0;
@@ -1309,7 +1313,7 @@
     var a = el('article', 'hcard');
     a.dataset.id = l.id;
     a.setAttribute('aria-label', (i + 1) + ' of ' + n + ': ' + l.title);
-    a.appendChild(badgeFor(l));
+    a.appendChild(l.status === 'reserved' ? el('span', 'badge', 'Reserved') : badgeFor(l));
     a.appendChild(mediaFor(l, 'hmedia'));
     a.appendChild(el('div', 'name', l.title));
     a.appendChild(el('div', 'price', priceText(l)));
@@ -1324,8 +1328,8 @@
   }
   // Up to 6 real listings: available first, then ones with photos
   function setHeroItems(list) {
-    list = list.filter(function (l) { return schoolOf(l.school) && (l.listing_photos || []).length && l.status !== 'removed'; });
-    if (list.length < 2) return;  // too few complete listings: the example cards stay
+    list = list.filter(function (l) { return schoolOf(l.school) && (!UC.onlyCampus || schoolOf(l.school).code === UC.campus) && (l.listing_photos || []).length && l.status !== 'removed'; });
+    stage.hidden = !list.length;
     function here(l) { var c = schoolOf(l.school); return UC.campus && c && c.code === UC.campus ? 1 : 0; }
     var pick = list.slice().sort(function (x, y) {
       return here(y) - here(x) || (y.status === 'active') - (x.status === 'active') || !!(y.listing_photos || []).length - !!(x.listing_photos || []).length;
@@ -1419,6 +1423,12 @@
   });
 })();
 </script>
+<script src="discovery.js"></script>
+<script src="drafts.js"></script>
+<script src="trust.js"></script>
+<script src="deals.js"></script>
 <script src="app.js"></script>
+<script src="compare.js"></script>
 <script src="messenger.js"></script>
+<script src="market.js"></script>
 <script src="transition.js"></script>

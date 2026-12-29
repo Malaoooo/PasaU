@@ -68,12 +68,20 @@
   }
   window.addEventListener('pageswap', function (e) {
     if (!e.viewTransition) return;
-    if (!ok()) return e.viewTransition.skipTransition();
+    if (!ok()) {
+      e.viewTransition.ready.catch(function (error) { if (error.name !== 'AbortError') console.warn(error); });
+      e.viewTransition.skipTransition();
+      return;
+    }
     name(true);
   });
   window.addEventListener('pagereveal', function (e) {
     if (!e.viewTransition) return;
-    if (!ok()) return e.viewTransition.skipTransition();
+    if (!ok()) {
+      e.viewTransition.ready.catch(function (error) { if (error.name !== 'AbortError') console.warn(error); });
+      e.viewTransition.skipTransition();
+      return;
+    }
     name(true);
     e.viewTransition.finished.then(function () { name(false); });
   });

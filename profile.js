@@ -12,17 +12,25 @@
     ['messages', 'New messages'],
     ['listings', 'Interest in your listings: chats, reservations, people joining the line'],
     ['queue', 'Your place in line'],
-    ['saved', 'Changes to items you saved'],
+    ['saved', 'Availability and price increases for saved items'],
+    ['price_drops', 'Price drops on saved items'],
+    ['searches', 'New listings matching saved searches'],
     ['wanted', 'Looking For matches and replies'],
     ['meetups', 'Meetups and reminders']
   ];
   var me = null, mine = null, uid = null, self = false, current = null, headData = null;
 
   function rpc(name, args) { return db.rpc(name, args).then(function (r) { if (r.error) throw r.error; return r.data; }); }
+  var deals = PasaDeals({ db, h, rpc, peso, toast, errText });
+  function tabDeals() {
+    var host = h('div', { class: 'my-deals' });
+    panel.replaceChildren(host);
+    deals.myDeals(host, me.id, photo, refresh);
+  }
   function ok(r) { if (r.error) throw r.error; return r.data; }
   function photo(l) {
     var p = l && (l.listing_photos || []).slice().sort(function (a, b) { return a.position - b.position; })[0];
-    return h('img', { class: 'thumb', src: p ? db.storage.from('listing-photos').getPublicUrl(p.path).data.publicUrl : 'logos/mark-small.svg', alt: '' });
+    return h('img', { class: 'thumb', src: p ? window.UCListingPhoto(db, p.path) : 'logos/mark-small.svg', alt: '' });
   }
   function priceOf(l) { return l.kind === 'free' ? 'Free' : l.kind === 'swap' ? 'Swap' : peso(l.price_php); }
   function chip(text, cls) { return h('span', { class: 'p-chip' + (cls ? ' ' + cls : ''), text: text }); }
@@ -47,14 +55,14 @@
         [h('a', { class: 'pill', href: 'index.html?login=1', text: 'Log in' })]));
       return;
     }
-    self = uid === me.id;
+    self = uid === me.id && params.get('shop')!=='1';
     document.title = (self ? 'Your profile' : 'Profile') + ' · PasaU';
     (self
       ? db.from('profiles').select('*').eq('id', me.id).maybeSingle().then(function (x) {
           mine = ok(x);
-          return db.from('public_profiles').select('vouch_count, created_at').eq('id', me.id).maybeSingle().then(function (y) {
+          return db.from('public_profiles').select('*').eq('id', me.id).maybeSingle().then(function (y) {
             var pub = y.data || {};
-            return Object.assign({ display_name: mine.full_name, vouch_count: pub.vouch_count || 0 }, mine);
+            return Object.assign({ display_name: mine.full_name, completed_deals: pub.completed_deals, vouch_count: pub.vouch_count || 0 }, mine);
           });
         })
       : db.from('public_profiles').select('*').eq('id', uid).maybeSingle().then(ok)
@@ -72,9 +80,9 @@
     var kids = [
       h('div', { class: 'p-avatar' }, [UI.avatar(p.avatar_url, name, 96)]),
       h('div', { class: 'p-who' }, [
-        h('h1', {}, [name, p.verified ? h('span', { class: 'verified', title: 'Verified student', text: '✓ Verified' }) : null]),
+        h('h1', {}, [name, p.verified ? PasaTrust.badge(db, uid) : null]),
         h('p', { class: 'p-sub', text: [p.school, p.course, p.year_level].filter(Boolean).join(' · ') || 'No school added yet' }),
-        h('p', { class: 'p-stats', text: (p.vouch_count || 0) + (p.vouch_count === 1 ? ' vouch' : ' vouches') + ' · Member since ' + day(p.created_at) })
+        h('p', { class: 'p-stats', text: (p.completed_deals == null ? '' : p.completed_deals + (p.completed_deals === 1 ? ' completed deal · ' : ' completed deals · ')) + (p.vouch_count || 0) + (p.vouch_count === 1 ? ' vouch' : ' vouches') + ' · Member since ' + day(p.created_at) })
       ])
     ];
     var acts = h('div', { class: 'p-actions' });
@@ -82,11 +90,14 @@
       var file = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', hidden: true });
       file.addEventListener('change', function () { uploadAvatar(file.files[0]); file.value = ''; });
       acts.append(h('button', { class: 'pill light small', type: 'button', text: p.avatar_url ? 'Change photo' : 'Add a photo', onclick: function () { file.click(); } }), file);
+    } else if(uid===me.id){
+      acts.append(h('a',{class:'pill light small',href:'profile.html#listings',text:'Manage listings'}));
     } else {
       vouchControls(acts, name);
-      acts.append(h('button', { class: 'linkish', type: 'button', text: 'Report or block', onclick: function () { reportUser(acts, name); } }));
+      acts.append(h('button', { class: 'linkish', type: 'button', text: 'Report or block', onclick: function () { PasaTrust.report(db, { user: uid }); } }));
     }
     kids.push(acts);
+    if (!self) kids.push(PasaTrust.reputation(db, uid));
     head.replaceChildren.apply(head, kids);
   }
 
@@ -131,38 +142,21 @@
     });
   }
 
-  function reportUser(box, name) {
-    if (box.querySelector('.p-report')) return;
-    var reason = h('select', { id: 'ru-reason' }, [opt('', 'Choose a reason…')].concat(['Scam or misleading', 'Harassment', 'Offensive content', 'Other'].map(function (r) { return opt(r, r); })));
-    var details = h('textarea', { id: 'ru-details', maxLength: 600, placeholder: 'What happened? (optional)' });
-    var n = UI.note();
-    box.append(h('div', { class: 'p-inline p-report' }, [
-      field('Reason', reason), field('Details', details),
-      h('div', { class: 'p-row' }, [
-        UI.action('Send report', function () {
-          if (!reason.value) { UI.say(n, 'Choose a reason.', true); return; }
-          return db.from('reports').insert({ reported_user_id: uid, reason: reason.value, details: details.value.trim() || null })
-            .then(function (r) { ok(r); toast('Report sent. They aren’t told who reported them.'); box.querySelector('.p-report').remove(); });
-        }, n),
-        UI.action('Block ' + name.split(' ')[0], function () {
-          return db.from('blocks').insert({ blocked_id: uid }).then(function (r) {
-            if (r.error && r.error.code !== '23505') throw r.error;
-            toast('Blocked. You won’t see their listings or messages.');
-          });
-        }, n, 'pill light small')
-      ]), n
-    ]));
-  }
-
-  // ---------- tabs ----------
   function buildTabs() {
     var tabs = self
-      ? [['listings', 'Listings'], ['wanted', 'Looking For'], ['saved', 'Saved'], ['history', 'History'], ['vouches', 'Vouches'], ['family', 'Family'], ['settings', 'Settings']]
+      ? [['dashboard', 'Dashboard'], ['checklist', 'Checklist'], ['listings', 'Listings'], ['deals', 'My deals'], ['wanted', 'Looking For'], ['saved', 'Saved'], ['history', 'History'], ['safety', 'Safety'], ['vouches', 'Vouches'], ['family', 'Family'], ['settings', 'Settings']]
       : [['listings', 'Listings'], ['vouches', 'Vouches']];
-    var want = (location.hash || '').slice(1);
+    var want = (location.hash==='#kits'||location.hash.startsWith('#kit=')) ? 'checklist' : (location.hash || '').slice(1);
     tabsEl.replaceChildren.apply(tabsEl, tabs.map(function (t) {
       return h('button', { type: 'button', role: 'tab', id: 'tab-' + t[0], 'aria-controls': 'panel', text: t[1], onclick: function () { show(t[0]); } });
     }));
+    if (self) {
+      tabsEl.classList.add('life-nav');
+      var more=h('button',{type:'button',class:'life-more','aria-label':'More profile sections','aria-expanded':'false',text:'•••',onclick:function(){
+        more.setAttribute('aria-expanded',String(tabsEl.classList.toggle('life-expanded')));
+      }});
+      tabsEl.insertBefore(more,tabsEl.children[4]);
+    }
     var linked = tabs.some(function (t) { return t[0] === want; });
     show(linked ? want : tabs[0][0]);
     // Opened on a specific tab (menu → Profile settings): scroll to it once its content has loaded
@@ -174,7 +168,7 @@
     }
   }
   window.addEventListener('hashchange', function () {
-    var b = document.getElementById('tab-' + location.hash.slice(1));
+    var b = document.getElementById('tab-' + (location.hash==='#kits'?'checklist':location.hash.slice(1)));
     if (b) { b.click(); tabsEl.scrollIntoView({ block: 'start' }); }
   });
   function show(name) {
@@ -183,9 +177,13 @@
     var sel = document.getElementById('tab-' + name);  // slide the tab row so the chosen tab is in view
     if (sel) tabsEl.scrollLeft += sel.getBoundingClientRect().left - tabsEl.getBoundingClientRect().left - (tabsEl.clientWidth - sel.offsetWidth) / 2;
     panel.setAttribute('aria-labelledby', 'tab-' + name);
-    if (self) history.replaceState(null, '', '#' + name);
-    panel.replaceChildren(h('p', { class: 'muted', text: 'Loading…' }));
-    ({ listings: tabListings, wanted: tabWanted, saved: tabSaved, history: tabHistory, vouches: tabVouches, family: tabFamily, settings: tabSettings })[name]();
+    if(self){
+      tabsEl.classList.remove('life-expanded');
+      tabsEl.querySelector('.life-more').setAttribute('aria-expanded','false');
+      if(!(name==='checklist'&&(location.hash==='#kits'||location.hash.startsWith('#kit=')))) history.replaceState(null, '', '#' + name);
+    }
+    panel.replaceChildren(Lifecycle.skeleton());
+    ({ dashboard: function () { Semester.dashboard(db, mine, panel); }, checklist: function () { Semester.checklist(db, mine, panel); }, listings: tabListings, deals: tabDeals, wanted: tabWanted, saved: tabSaved, history: tabHistory, safety: function () { panel.replaceChildren(PasaTrust.safety(db, me)); }, vouches: tabVouches, family: tabFamily, settings: tabSettings })[name]();
   }
   function refresh() { show(current); }
 
@@ -194,14 +192,19 @@
     var q = db.from('listings').select('*, listing_photos(path, position)').eq('seller_id', uid).order('bumped_at', { ascending: false });
     if (!self) q = q.in('status', ['active', 'reserved']);
     q.then(function (r) {
+      if (current !== 'listings') return;
       var rows = r.data || [];
       if (r.error) return panel.replaceChildren(UI.empty('Couldn’t load listings.', errText(r.error)));
+      if(!self){panel.replaceChildren(Lifecycle.storefront(db,uid,rows,false));return;}
       if (!rows.length) {
-        return panel.replaceChildren(self
+        panel.replaceChildren(self
           ? UI.empty('You haven’t listed anything yet.', window.PASAU_LOCKED ? 'New listings are paused now that the pre-pilot test is over.' : 'Sell, swap or give away something you’ve outgrown.', window.PASAU_LOCKED ? [] : [h('a', { class: 'pill', href: 'index.html?sell=1', text: 'List an item' })])
           : UI.empty('No listings right now.', 'Check back later.'));
+        if (self) panel.prepend(deals.sellerPanel(rows, refresh), Lifecycle.storefront(db,uid,rows,true), Lifecycle.pulse(db,mine));
+        return;
       }
-      panel.replaceChildren.apply(panel, [h('ul', { class: 'p-list' }, rows.map(function (l) { return self ? manageRow(l) : browseRow(l); }))]);
+      panel.replaceChildren(h('ul', { class: 'p-list' }, rows.map(function (l) { return self ? manageRow(l) : browseRow(l); })));
+      if (self) panel.prepend(deals.sellerPanel(rows, refresh), Lifecycle.storefront(db,uid,rows,true), Lifecycle.pulse(db,mine));
     });
   }
   function browseRow(l) {
@@ -226,9 +229,10 @@
         [opt('active', 'Available'), opt('reserved', 'Reserved'), opt('sold', 'Sold')]);
       status.value = l.status;
       status.addEventListener('change', function () {
-        var v = status.value;
+        var v = status.value, releasing = v === 'active' && l.status === 'reserved';
         if (v === 'sold' && !confirmTwice(status, l.status)) return;
-        rpc('set_listing_status', { p_listing: l.id, p_status: v }).then(function () { toast('Marked as ' + STATUS[v]); refresh(); })
+        var update = releasing ? deals.releaseReservation(l) : rpc('set_listing_status', { p_listing: l.id, p_status: v });
+        update.then(function () { toast(releasing ? 'Reservation released' : 'Marked as ' + STATUS[v]); refresh(); })
           .catch(function (e) { status.value = l.status; UI.say(n, errText(e), true); });
       });
       acts.push(h('label', { class: 'p-status' }, [h('span', { text: 'Status' }), status]));
@@ -244,6 +248,7 @@
       photo(l),
       h('div', { class: 'p-main' }, [
         h('a', { class: 'p-title', href: 'index.html?open=' + l.id, text: l.title }), stats,
+        h('div', { class:'performance', 'data-performance':l.id }),
         h('div', { class: 'p-row' }, acts), interestBtn, interest, n
       ]),
       chip(STATUS[l.status] || l.status, l.status)
@@ -270,8 +275,8 @@
         kids.push(h('p', { class: 'p-meta', text: queue.length + (queue.length === 1 ? ' person' : ' people') + ' in line' }));
         if (queue.length) kids.push(h('ol', { class: 'p-queue' }, queue.map(function (q) { return h('li', { text: nameOf(map, q.user_id) + ' · joined ' + day(q.created_at) }); })));
         if (l.status === 'reserved' && l.reserved_by) {
-          kids.push(UI.action(queue.length ? 'Move to next in line' : 'Release reservation', function () {
-            return rpc('release_reservation', { p_listing: l.id }).then(function () { toast(queue.length ? 'Offered to the next person in line' : 'Reservation released'); refresh(); });
+          kids.push(UI.action('Release reservation', function () {
+            return deals.releaseReservation(l).then(function () { toast('Reservation released'); refresh(); });
           }, null, 'pill light small'));
         }
         kids.push(h('p', { class: 'p-meta', text: chats.length + (chats.length === 1 ? ' chat' : ' chats') }));
@@ -300,7 +305,7 @@
             return h('li', {}, ['Match: ', h('a', { href: 'index.html?open=' + r.listings.id, text: r.listings.title + ' (' + priceOf(r.listings) + ')' })]);
           })) : h('p', { class: 'p-meta', text: 'No replies yet' })
         ]), h('div', { class: 'p-row' }, [
-          h('a', { class: 'pill small', href: 'unimatch.html?post=' + w.id, text: 'See matches' }),
+          w.fulfilled ? h('strong', { text: 'Fulfilled' }) : h('a', { class: 'pill small', href: 'unimatch.html?post=' + w.id, text: 'See matches' }),
           UI.action('Remove', function () {
             return db.from('wanted_posts').delete().eq('id', w.id).then(function (r) { ok(r); toast('Looking For post removed'); refresh(); });
           }, null, 'pill ghost small')
@@ -311,11 +316,12 @@
 
   // ---------- Saved ----------
   function tabSaved() {
+    var searches = h('a', { class: 'linkish', href: 'index.html?searches=1', text: 'Manage saved searches' });
     db.from('saves').select('listing_id, created_at, listings(*, listing_photos(path, position))').eq('user_id', me.id).order('created_at', { ascending: false })
       .then(function (r) {
         var rows = (r.data || []).filter(function (s) { return s.listings; });
-        if (!rows.length) return panel.replaceChildren(UI.empty('Nothing saved yet.', 'Tap the heart on a listing to keep it here. We’ll tell you if the price drops or it becomes available.', [h('a', { class: 'pill', href: 'index.html#shop', text: 'Browse listings' })]));
-        panel.replaceChildren(h('ul', { class: 'p-list' }, rows.map(function (s) {
+        if (!rows.length) return panel.replaceChildren(UI.empty('Nothing saved yet.', 'Tap a heart to save an item. Manage price alerts in Settings.', [searches, h('a', { class: 'pill', href: 'index.html#shop', text: 'Browse listings' })]));
+        panel.replaceChildren(searches, h('ul', { class: 'p-list' }, rows.map(function (s) {
           var l = s.listings;
           return h('li', { class: 'p-item' }, [photo(l), h('div', { class: 'p-main' }, [
             h('a', { class: 'p-title', href: 'index.html?open=' + l.id, text: l.title }),
@@ -331,9 +337,9 @@
   function tabHistory() {
     db.from('transactions').select('*, listing:listings!transactions_listing_id_fkey(id, title, listing_photos(path, position))')
       .order('created_at', { ascending: false }).then(function (r) {
-        var rows = r.data || [];
+        var rows = (r.data||[]).filter(t=>t.buyer_id===me.id||t.seller_id===me.id);
         if (r.error) return panel.replaceChildren(UI.empty('Couldn’t load your history.', errText(r.error)));
-        if (!rows.length) return panel.replaceChildren(UI.empty('No transactions yet.', 'Reservations, swaps and completed handovers show up here.'));
+        if (!rows.length) return panel.replaceChildren(UI.empty('No transactions yet.', 'Reservations, swaps and completed handovers show up here.',[h('a',{class:'pill light small',href:'index.html',text:'Browse listings'})]));
         namesFor(rows.map(function (t) { return t.buyer_id === me.id ? t.seller_id : t.buyer_id; })).then(function (map) {
           var filter = 'all';
           var bar = h('div', { class: 'p-filter', role: 'group', 'aria-label': 'Filter history' });
@@ -353,14 +359,15 @@
               return h('li', { class: 'p-item' }, [photo(t.listing), h('div', { class: 'p-main' }, [
                 t.listing ? h('a', { class: 'p-title', href: 'index.html?open=' + t.listing.id, text: t.listing.title }) : h('p', { class: 'p-title', text: 'Listing removed' }),
                 h('p', { class: 'p-meta' }, [role(t) + (t.buyer_id === me.id ? ' from ' : ' to '), h('a', { href: 'profile.html?u=' + other, text: nameOf(map, other) }),
-                  ' · ' + (t.price_php != null ? peso(t.price_php) + ' · ' : '') + day(t.created_at)])
+                  ' · ' + (t.price_php != null ? peso(t.price_php) + ' · ' : '') + day(t.created_at)]),
+                deals.receipt(t, nameOf(map, other), t.buyer_id === me.id), PasaTrust.reportDeal(db, t), Lifecycle.again(t,me.id)
               ]), chip(TX[t.status], t.status)]);
             }) : [h('li', { class: 'p-meta', text: 'Nothing here yet.' })]);
           }
           F.forEach(function (f) { bar.append(h('button', { type: 'button', 'data-f': f[0], text: f[1], onclick: function () { filter = f[0]; draw(); } })); });
           [].forEach.call(bar.children, function (b, i) { b.dataset.f = F[i][0]; });
           draw();
-          panel.replaceChildren(bar, list);
+          if (current === 'history') panel.replaceChildren(Lifecycle.impact(rows,me.id),bar, list);
         });
       });
   }
@@ -464,10 +471,13 @@
       section('Edit profile', editProfile()),
       section('Password', changePassword()),
       section('Two-step login', twoStep()),
+      section('App preferences', Campus.preferences(db)),
       section('Notifications', notifSettings()),
+      section('Push notifications', Campus.pushPanel(db)),
       section('Privacy', privacySettings()),
       section('Verified student', verification()),
       section('Blocked people', blockedList()),
+      section('Safety & privacy', h('a', { class: 'linkish', href: 'profile.html#safety', text: 'Track reports, download your data or delete your account' })),
       section('Log out', h('div', {}, [UI.action('Log out', function () { return db.auth.signOut().then(function () { location.href = 'index.html'; }); }, null, 'pill ghost')]))
     );
   }
@@ -503,8 +513,9 @@
         var c = course.value === 'other' ? courseOther.value.trim() : course.value;
         if (!name.value.trim()) { UI.say(n, 'Enter your full name.', true); return; }
         if (!s) { UI.say(n, 'Choose your school.', true); return; }
+        if (mine.verified && s !== mine.school && !confirm('Changing your school will remove your student badge until you verify again. Save this change?')) return;
         return db.from('profiles').update({ full_name: name.value.trim(), school: s, course: c || null, year_level: year.value || null }).eq('id', me.id)
-          .then(function (r) { ok(r); Object.assign(mine, { full_name: name.value.trim(), school: s, course: c || null, year_level: year.value || null }); UI.say(n, 'Saved. New listings use your updated school and course.'); });
+          .then(function (r) { ok(r); if (mine.school !== s) { location.reload(); return; } Object.assign(mine, { full_name: name.value.trim(), school: s, course: c || null, year_level: year.value || null }); UI.say(n, 'Saved. New listings use your updated school and course.'); });
       }, n, 'pill'), n
     ]);
   }
@@ -589,19 +600,20 @@
 
   function notifSettings() {
     var prefs = Object.assign({}, mine.notify_prefs || {});
+    if (prefs.price_drops == null) prefs.price_drops = prefs.saved !== false;
     var n = UI.note();
     return h('div', { class: 'p-form' }, NOTIF.map(function (k) {
       var box = h('input', { type: 'checkbox', id: 'nf-' + k[0], checked: prefs[k[0]] !== false });
       box.addEventListener('change', function () {
         prefs[k[0]] = box.checked;
         db.from('profiles').update({ notify_prefs: prefs }).eq('id', me.id).then(function (r) {
-          if (r.error) { box.checked = !box.checked; return UI.say(n, errText(r.error), true); }
+          if (r.error) { box.checked = !box.checked; prefs[k[0]] = box.checked; return UI.say(n, errText(r.error), true); }
           mine.notify_prefs = prefs;
           UI.say(n, 'Saved');
         });
       });
       return h('label', { class: 'check', htmlFor: box.id }, [box, h('span', { text: k[1] })]);
-    }).concat([n]));
+    }).concat([h('a', { href: 'index.html?searches=1', class: 'linkish', text: 'Manage saved searches' }), n]));
   }
 
   function privacySettings() {
@@ -627,19 +639,24 @@
 
   function verification() {
     var box = h('div', { class: 'p-form' }, [h('p', { class: 'muted', text: 'Loading…' })]);
-    if (mine.verified) { box.replaceChildren(h('p', {}, [h('span', { class: 'verified', text: '✓ Verified' }), ' Your profile shows the verified student badge.'])); return box; }
+    if (mine.verified) {
+      box.replaceChildren(h('p', {}, [PasaTrust.badge(db, me.id), mine.badge_method === 'school_email'
+        ? ' Your confirmed school email matches your campus.' : 'The PasaU team reviewed your campus affiliation.']),
+        h('p', { class: 'p-hint', text: 'Changing your school resets verification. Select the badge to learn more.' }));
+      return box;
+    }
     db.from('verification_requests').select('status, created_at').eq('user_id', me.id).order('created_at', { ascending: false }).limit(1).then(function (r) {
       var last = (r.data || [])[0];
       if (last && last.status === 'pending') { box.replaceChildren(h('p', { text: 'Request sent ' + day(last.created_at) + '. The PasaU team will review it.' })); return; }
       var n = UI.note();
       var email = h('input', { id: 'vr-email', type: 'email', placeholder: 'you@school.edu.ph', autocomplete: 'off' });
-      var note = h('input', { id: 'vr-note', type: 'text', maxLength: 300, placeholder: 'Student number or anything that helps us confirm' });
+      var note = h('input', { id: 'vr-note', type: 'text', maxLength: 300, placeholder: 'Optional context. Leave out ID numbers and passwords.' });
       box.replaceChildren(
-        h('p', { class: 'p-hint', text: (last && last.status === 'rejected' ? 'Your last request wasn’t approved. ' : '') + 'Verified students get a badge, so buyers and sellers know you’re really from your school.' }),
-        field('School email (optional)', email), field('Note', note),
+        h('p', { class: 'p-hint', text: (last && last.status === 'rejected' ? 'Your last request wasn’t approved. ' : '') + 'Enter an email for the campus on your profile. A team member will check your affiliation before awarding a badge.' }),
+        field('School email', email), field('Note', note),
         UI.action('Request verification', function () {
-          return db.from('verification_requests').insert({ school_email: email.value.trim() || null, note: note.value.trim() || null })
-            .then(function (x) { ok(x); box.replaceChildren(h('p', { text: 'Request sent. The PasaU team will review it.' })); });
+          return rpc('request_review', { p_email: email.value.trim(), p_note: note.value.trim() })
+            .then(function () { toast('Request sent.'); refresh(); });
         }, n, 'pill'), n);
     });
     return box;

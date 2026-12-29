@@ -35,7 +35,7 @@
       }
       who.textContent = 'Signed in as ' + p.data.full_name;
       tabsEl.hidden = false;
-      var tabs = [['overview', 'Overview'], ['reports', 'Reports'], ['verify', 'Verification'], ['users', 'Users'], ['listings', 'Listings'], ['tx', 'Transactions']];
+      var tabs = [['overview', 'Overview'], ['reports', 'Reports'], ['spots', 'Pickup spots'], ['verify', 'Verification'], ['users', 'Users'], ['listings', 'Listings'], ['tx', 'Transactions']];
       tabsEl.replaceChildren.apply(tabsEl, tabs.map(function (t) {
         return h('button', { type: 'button', role: 'tab', id: 'tab-' + t[0], text: t[1], onclick: function () { show(t[0]); } });
       }));
@@ -48,44 +48,27 @@
     [].forEach.call(tabsEl.children, function (b) { b.setAttribute('aria-selected', b.id === 'tab-' + name ? 'true' : 'false'); });
     panel.setAttribute('aria-labelledby', 'tab-' + name);
     panel.replaceChildren(h('p', { class: 'muted', text: 'Loading…' }));
-    ({ overview: overview, reports: reports, verify: verify, users: users, listings: listings, tx: transactions })[name]();
+    ({ overview: overview, reports: reports, spots: function () { panel.replaceChildren(PasaTrust.adminSpots(db)); }, verify: verify, users: users, listings: listings, tx: transactions })[name]();
   }
   function refresh() { show(current); }
 
   function overview() {
     rpc('admin_stats').then(function (s) {
       var tiles = [['Students', s.users], ['Verified', s.verified], ['Available listings', s.active_listings], ['Reserved', s.reserved_listings],
-        ['Sold', s.sold_listings], ['Completed handovers', s.completed_transactions], ['Cancelled', s.cancelled_transactions],
+        ['Sold', s.sold_listings], ['Completed transactions', s.completed_transactions], ['Cancelled', s.cancelled_transactions],
         ['Open reports', s.open_reports], ['Verification requests', s.pending_verifications], ['Messages sent', s.messages]];
+      var analytics = h('div', { id: 'analytics' });
       panel.replaceChildren(h('div', { class: 'a-stats' }, tiles.map(function (t) {
         return h('div', { class: 'a-stat' }, [h('b', { text: Number(t[1] || 0).toLocaleString('en-PH') }), h('span', { text: t[0] })]);
-      })));
+      })), analytics);
+      Semester.stats(db, analytics);
     }).catch(function (e) { panel.replaceChildren(UI.empty('Couldn’t load stats.', errText(e))); });
   }
 
   function reports() {
-    db.from('reports').select('*, listings(id, title, status)').order('created_at', { ascending: false }).limit(100).then(function (r) {
-      var rows = r.data || [];
-      names(rows.map(function (x) { return x.reporter_id; }).concat(rows.map(function (x) { return x.reported_user_id; }))).then(function (map) {
-        panel.replaceChildren(table(['When', 'Reason', 'About', 'Reported by', 'Status', 'Actions'], rows.map(function (x) {
-          var about = [];
-          if (x.listings) about.push(h('a', { href: 'index.html?open=' + x.listings.id, text: x.listings.title + ' (' + x.listings.status + ')' }), h('br'));
-          if (x.reported_user_id) about.push(h('a', { href: 'profile.html?u=' + x.reported_user_id, text: nm(map, x.reported_user_id) }));
-          var acts = h('div', { class: 'p-row' }, [
-            x.listings && x.listings.status !== 'removed' ? UI.action('Remove listing', function () {
-              return rpc('admin_remove_listing', { p_listing: x.listings.id, p_reason: x.reason }).then(function () { toast('Listing removed and seller notified'); refresh(); });
-            }, null, 'pill small') : null,
-            x.reported_user_id && !(map[x.reported_user_id] || {}).suspended ? UI.action('Suspend user', function () {
-              return rpc('admin_set_user', { p_user: x.reported_user_id, p_suspended: true }).then(function () { toast('User suspended'); refresh(); });
-            }, null, 'pill ghost small') : null,
-            x.status !== 'resolved' ? UI.action('Resolve', function () { return rpc('admin_set_report', { p_report: x.id, p_status: 'resolved' }).then(refresh); }, null, 'pill light small') : null,
-            x.status === 'open' ? UI.action('Dismiss', function () { return rpc('admin_set_report', { p_report: x.id, p_status: 'dismissed' }).then(refresh); }, null, 'pill ghost small') : null
-          ]);
-          return h('tr', {}, [td(day(x.created_at)), h('td', {}, [h('b', { text: x.reason }), x.details ? h('p', { class: 'p-meta', text: x.details }) : null]),
-            h('td', {}, about), td(nm(map, x.reporter_id)), td(x.status), h('td', {}, [acts])]);
-        })));
-      });
-    });
+    var host = h('div', {});
+    panel.replaceChildren(host);
+    PasaTrust.adminCases(db, host, names);
   }
 
   function verify() {
@@ -95,8 +78,8 @@
         panel.replaceChildren(table(['When', 'Student', 'School email', 'Note', 'Actions'], rows.map(function (x) {
           return h('tr', {}, [td(day(x.created_at)), h('td', {}, [h('a', { href: 'profile.html?u=' + x.user_id, text: nm(map, x.user_id) }), h('p', { class: 'p-meta', text: (map[x.user_id] || {}).school || '' })]),
             td(x.school_email || '—'), td(x.note || '—'), h('td', {}, [h('div', { class: 'p-row' }, [
-              UI.action('Approve', function () { return rpc('admin_set_user', { p_user: x.user_id, p_verified: true }).then(function () { toast('Verified'); refresh(); }); }, null, 'pill small'),
-              UI.action('Reject', function () { return rpc('admin_reject_verification', { p_request: x.id }).then(refresh); }, null, 'pill ghost small')
+              UI.action('Approve', function () { if (!confirm('Have you independently checked this student’s current campus affiliation? An entered address alone does not prove ownership.')) return; return rpc('review_badge', { p_request: x.id, p_approve: true }).then(function () { toast('Verified'); refresh(); }); }, null, 'pill small'),
+              UI.action('Reject', function () { return rpc('review_badge', { p_request: x.id, p_approve: false }).then(refresh); }, null, 'pill ghost small')
             ])])]);
         })));
       });
@@ -115,7 +98,7 @@
           return h('tr', {}, [h('td', {}, [h('a', { href: 'profile.html?u=' + p.id, text: p.full_name || '—' }), p.is_admin ? h('span', { class: 'p-chip', text: 'Admin' }) : null]),
             td([p.school, p.course, p.year_level].filter(Boolean).join(' · ')), td(day(p.created_at)), td(p.verified ? '✓' : '—'), td(p.suspended ? 'Suspended' : 'Active'),
             h('td', {}, [h('div', { class: 'p-row' }, [
-              UI.action(p.verified ? 'Unverify' : 'Verify', function () { return rpc('admin_set_user', { p_user: p.id, p_verified: !p.verified }).then(load); }, null, 'pill light small'),
+              UI.action(p.verified ? 'Unverify' : 'Verify', function () { if (!p.verified && !confirm('Have you independently checked this student’s campus affiliation?')) return; return rpc('admin_set_user', { p_user: p.id, p_verified: !p.verified }).then(load); }, null, 'pill light small'),
               p.is_admin ? null : UI.action(p.suspended ? 'Unsuspend' : 'Suspend', function () { return rpc('admin_set_user', { p_user: p.id, p_suspended: !p.suspended }).then(load); }, null, 'pill ghost small')
             ])])]);
         })));
