@@ -3,11 +3,11 @@
 -- Front end: lockdown.js shows the top bar and hides the buttons. This file is the server-side lock.
 --
 -- To reopen everything, run only this line (no need to remove the triggers):
---   create or replace function public.pasau_locked() returns boolean language sql stable as $$ select false $$;
+--   create or replace function public.pasau_locked() returns boolean language sql stable set search_path = '' as $$ select false $$;
 -- and set LOCKED = false in lockdown.js.
 
 -- The switch
-create or replace function public.pasau_locked() returns boolean language sql stable as $$ select true $$;
+create or replace function public.pasau_locked() returns boolean language sql stable set search_path = '' as $$ select true $$;
 
 -- New listings and Looking For posts
 create or replace function public.pasau_block_new_posts()
